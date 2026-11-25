@@ -6,6 +6,7 @@ from datetime import date, timedelta
 
 from illumination.service.errors import (
     GoalLockRejected,
+    GoalNotFoundError,
     GoalNotReadyError,
     GoalQuotaExceededError,
 )
@@ -39,8 +40,11 @@ def lock_goal(
     """锁定一个目标；重复 goal_id 幂等返回，不追加第二份 v1。"""
     existing = uow.goals.get(goal.goal_id)
     if existing is not None:
+        owned = uow.goals.get_owned(user_id, goal.goal_id)
+        if owned is None:
+            raise GoalNotFoundError(f"goal {goal.goal_id} 不存在")
         stored = uow.goals.get_version(existing.goal_id, existing.current_version)
-        return GoalLockResult(goal=existing, version=stored or version, created=False)
+        return GoalLockResult(goal=owned, version=stored or version, created=False)
 
     if readiness.level is not ReadinessLevel.L3 or readiness.stop_lock:
         raise GoalNotReadyError(

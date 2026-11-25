@@ -52,6 +52,15 @@ class ArtifactStorePort(Protocol):
 
 
 @runtime_checkable
+class UserRepositoryPort(Protocol):
+    """Authenticated user identity persistence."""
+
+    def ensure(self, *, user_id: str, display_name: str) -> None:
+        """Create the user row when the session identity is first used."""
+        ...
+
+
+@runtime_checkable
 class GoalRepositoryPort(Protocol):
     """目标身份与 append-only 版本快照的持久化。"""
 
@@ -222,6 +231,11 @@ class SessionStorePort(Protocol):
 @runtime_checkable
 class UnitOfWorkPort(Protocol):
     """服务层使用的事务边界；提交或回滚由调用方显式决定。"""
+
+    @property
+    def users(self) -> UserRepositoryPort:
+        """用户身份仓储。"""
+        ...
 
     @property
     def goals(self) -> GoalRepositoryPort:

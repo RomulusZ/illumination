@@ -22,6 +22,7 @@ from illumination.repo.models import GoalVersion as VersionRow
 from illumination.repo.models import IdempotencyKey as IdempotencyRow
 from illumination.repo.models import Review as ReviewRow
 from illumination.repo.models import SyncOp as SyncOpRow
+from illumination.repo.models import User as UserRow
 from illumination.types.enums import (
     EvidenceStatus,
     GoalChangeKind,
@@ -49,6 +50,7 @@ from illumination.types.ports import (
     IdempotencyRepositoryPort,
     ReviewRepositoryPort,
     SyncOpRepositoryPort,
+    UserRepositoryPort,
 )
 
 _METRIC_ORDER = {key: index for index, key in enumerate(MetricKey)}
@@ -65,6 +67,19 @@ def _maybe_uuid(value: str | None) -> uuid.UUID | None:
 def _request_key(user_id: str, scope: str, key: str) -> str:
     """把用户与 scope 编进幂等主键，避免跨用户碰撞。"""
     return f"{scope}:{user_id}:{key}"
+
+
+class SqlUserRepository:
+    """Authenticated session identities backed by the users table."""
+
+    def __init__(self, session: Session) -> None:
+        self._session = session
+
+    def ensure(self, *, user_id: str, display_name: str) -> None:
+        identity = _uuid(user_id)
+        if self._session.get(UserRow, identity) is None:
+            self._session.add(UserRow(id=identity, display_name=display_name))
+            self._session.flush()
 
 
 class SqlGoalRepository:
@@ -363,6 +378,7 @@ class SqlUnitOfWork:
 
     def __init__(self, session: Session) -> None:
         self._session = session
+        self.users: UserRepositoryPort = SqlUserRepository(session)
         self.goals: GoalRepositoryPort = SqlGoalRepository(session)
         self.cycles: CycleRepositoryPort = SqlCycleRepository(session)
         self.actions: ActionRepositoryPort = SqlActionRepository(session)

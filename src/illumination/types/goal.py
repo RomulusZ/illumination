@@ -160,3 +160,10 @@ class GoalCreate(IlluminationModel):
     name_final: str = Field(min_length=1)
     intent_id: str | None = None
     version: GoalVersionCreate
+
+
+class GoalSnapshot(IlluminationModel):
+    """当前目标及其不可变版本快照。"""
+
+    goal: Goal
+    version: GoalVersion

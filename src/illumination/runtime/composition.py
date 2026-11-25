@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable, Iterator
+from contextlib import AbstractContextManager, contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -9,10 +11,12 @@ from typing import Any
 from langgraph.checkpoint.memory import InMemorySaver
 
 from illumination.config.settings import Settings
+from illumination.repo.db import build_database
 from illumination.repo.errors import RepoError
 from illumination.repo.file_artifact_store import FileArtifactStore
 from illumination.repo.llm_adapter import OpenAICompatibleLLM
 from illumination.repo.session_store import InMemorySessionStore
+from illumination.repo.sql_repositories import SqlUnitOfWork
 from illumination.repo.stub_llm import StubPlannerLLM
 from illumination.repo.system_clock import SystemClock
 from illumination.runtime.intake_graph import (
@@ -27,6 +31,8 @@ from illumination.service.errors import ConfigurationError
 from illumination.types.plan import RunRequest, RunResult
 from illumination.types.ports import ArtifactStorePort, ClockPort, LLMPort, UnitOfWorkPort
 
+UnitOfWorkFactory = Callable[[], AbstractContextManager[UnitOfWorkPort]]
+
 
 @dataclass(frozen=True, slots=True)
 class Runtime:
@@ -37,6 +43,7 @@ class Runtime:
     store: ArtifactStorePort
     run_id_prefix: str = "ill"
     auth: AuthService | None = None
+    uow_factory: UnitOfWorkFactory | None = None
     intake_checkpointer: Any = field(default_factory=InMemorySaver)
 
     async def run(self, request: RunRequest) -> RunResult:
@@ -98,6 +105,13 @@ def build_runtime(
         except RepoError as exc:
             raise ConfigurationError(f"无法初始化模型适配器：{exc}") from exc
 
+    database = build_database(settings)
+
+    @contextmanager
+    def unit_of_work() -> Iterator[UnitOfWorkPort]:
+        with database.session() as session:
+            yield SqlUnitOfWork(session)
+
     return Runtime(
         llm=llm,
         clock=clock,
@@ -107,4 +121,5 @@ def build_runtime(
             invite_codes=settings.illumination_invite_codes.get_secret_value(),
             sessions=InMemorySessionStore(),
         ),
+        uow_factory=unit_of_work,
     )
