@@ -43,7 +43,6 @@ jobs:
         uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-          cache: false
 
       - name: Install locked dependencies
         run: uv sync --frozen --group dev
