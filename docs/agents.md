@@ -46,6 +46,7 @@
 | FastAPI 应用与认证 | 已落地（健康检查、邀请码登录、Cookie+CSRF/Bearer、统一错误映射；进程内会话，重启失效） | `runtime/app.py`、`ui/api/` |
 | Intent / Goal API | 已落地（瞬态 Intent、就绪度、幂等锁定、当前版本查询、24h 撤回、归属隔离） | `ui/api/goals.py` |
 | Cycle / Action API | 已落地（单元创建/激活/当前查询、动作创建/幂等完成、归属隔离与服务端完成时间） | `ui/api/cycles.py` |
+| Evidence / 离线同步 API | 已落地（证据提交、confirmed 计数、离线包同步；Idempotency-Key 与 client_op_id 双通道、时钟钳制/拒绝逐字段可见） | `ui/api/evidence.py` |
 | CLI | 已落地（`run`） | `ui/cli.py` |
 | 执行器 / 预算 / 审计 / HITL / 沙箱 | 未实现 | 见路线图 |
 
