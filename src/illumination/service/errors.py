@@ -145,6 +145,12 @@ class CycleReviewRejected(IlluminationError):
         self.reason = reason
 
 
+class ReviewNotFoundError(IlluminationError):
+    """单元评估不存在。"""
+
+    code = "review_not_found"
+
+
 class EvidenceNotFoundError(IlluminationError):
     """证据不存在。"""
 

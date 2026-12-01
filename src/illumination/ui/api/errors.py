@@ -32,6 +32,7 @@ _STATUS_BY_CODE = {
     "cycle_not_found": 404,
     "cycle_activation_rejected": 409,
     "cycle_review_rejected": 409,
+    "review_not_found": 404,
     "evidence_not_found": 404,
     "evidence_rejected": 422,
     "action_not_found": 404,

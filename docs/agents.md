@@ -47,6 +47,7 @@
 | Intent / Goal API | 已落地（瞬态 Intent、就绪度、幂等锁定、当前版本查询、24h 撤回、归属隔离） | `ui/api/goals.py` |
 | Cycle / Action API | 已落地（单元创建/激活/当前查询、动作创建/幂等完成、归属隔离与服务端完成时间） | `ui/api/cycles.py` |
 | Evidence / 离线同步 API | 已落地（证据提交、confirmed 计数、离线包同步；Idempotency-Key 与 client_op_id 双通道、时钟钳制/拒绝逐字段可见） | `ui/api/evidence.py` |
+| Review / Goal 收口 API | 已落地（active → closing → reviewed、判定口径显式注入、Goal 状态迁移与终态/历史版本读取、评估后只读） | `ui/api/reviews.py` |
 | CLI | 已落地（`run`） | `ui/cli.py` |
 | 执行器 / 预算 / 审计 / HITL / 沙箱 | 未实现 | 见路线图 |
 
