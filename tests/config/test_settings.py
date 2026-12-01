@@ -1,9 +1,20 @@
-"""Settings tests; never read the developer's .env file."""
+"""Settings tests; never read the developer's .env file or CI job environment."""
+
+import os
 
 import pytest
 from pydantic import ValidationError
 
 from illumination.config.settings import Settings
+
+_ENV_PREFIXES = ("ILLUMINATION_", "OPENAI_", "LANGSMITH_")
+
+
+@pytest.fixture(autouse=True)
+def isolated_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Clear exported app variables so defaults stay deterministic in CI."""
+    for name in [key for key in os.environ if key.upper().startswith(_ENV_PREFIXES)]:
+        monkeypatch.delenv(name, raising=False)
 
 
 def test_defaults_are_dev_safe() -> None:
