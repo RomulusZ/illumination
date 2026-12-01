@@ -151,6 +151,12 @@ class ReviewNotFoundError(IlluminationError):
     code = "review_not_found"
 
 
+class ConversationNotFoundError(IlluminationError):
+    """Agent 对话线程不存在或不属于当前用户。"""
+
+    code = "conversation_not_found"
+
+
 class EvidenceNotFoundError(IlluminationError):
     """证据不存在。"""
 
