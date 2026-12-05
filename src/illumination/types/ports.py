@@ -117,6 +117,14 @@ class CycleRepositoryPort(Protocol):
         """读取目标当前 active 的单元；closing 不计入。"""
         ...
 
+    def list_expired_active(self, expired_before: datetime) -> list[Cycle]:
+        """按 cycle_id 顺序读取已到期但仍 active 的单元，供周期任务收口。"""
+        ...
+
+    def list_closing(self) -> list[Cycle]:
+        """按 cycle_id 顺序读取 closing 单元，供 Review 待办与提醒。"""
+        ...
+
     def save(self, cycle: Cycle) -> None:
         """更新已有单元的状态与窗口；不存在时抛 LookupError。"""
         ...

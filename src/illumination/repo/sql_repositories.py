@@ -207,6 +207,20 @@ class SqlCycleRepository:
         ).first()
         return _to_cycle(row) if row is not None else None
 
+    def list_expired_active(self, expired_before: datetime) -> list[Cycle]:
+        rows = self._session.scalars(
+            select(CycleRow)
+            .where(CycleRow.state == "active", CycleRow.end_at <= expired_before)
+            .order_by(CycleRow.id)
+        ).all()
+        return [_to_cycle(row) for row in rows]
+
+    def list_closing(self) -> list[Cycle]:
+        rows = self._session.scalars(
+            select(CycleRow).where(CycleRow.state == "closing").order_by(CycleRow.id)
+        ).all()
+        return [_to_cycle(row) for row in rows]
+
     def save(self, cycle: Cycle) -> None:
         row = self._session.get(CycleRow, _uuid(cycle.cycle_id))
         if row is None:
