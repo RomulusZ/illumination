@@ -28,6 +28,7 @@ dependencies = [
 
     # ---- HTTP、持久化与定时任务 ----
     "fastapi==0.115.14",
+    "uvicorn==0.35.0",
     "sqlalchemy==2.0.44",
     "alembic==1.17.2",
     "psycopg[binary]==3.2.13",

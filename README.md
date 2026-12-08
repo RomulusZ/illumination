@@ -52,6 +52,42 @@ export OPENAI_API_KEY="..."
 uv run illumination run --objective "你的目标" --out out
 ```
 
+## HTTP API（P0）
+
+从空 PostgreSQL 库启动（连接信息来自 `.env` 的 `ILLUMINATION_DATABASE_URL`）：
+
+```bash
+# 开发库执行迁移
+uv run alembic upgrade head
+
+# 启动应用工厂
+uv run uvicorn "illumination.ui.api.app:create_app" --factory --port 8000
+```
+
+登录获取 Bearer token（邀请码来自 `ILLUMINATION_INVITE_CODES`）：
+
+```bash
+curl -X POST http://127.0.0.1:8000/api/v1/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"invite_code": "bb_你的邀请码"}'
+```
+
+P0 已实现：邀请码登录、入口对话（SSE）、就绪度 L0–L3、目标锁定/撤回/状态迁移、
+Cycle 创建/激活/收口、Action 创建/幂等完成、证据提交与双通道幂等、离线同步裁决、
+周期评估、幂等周期任务（只注册不启动）。
+
+P0 未实现：执行器、审计账本、预算计量、HITL、沙箱、持久化会话（重启失效）、
+真实通知通道与生产调度器接入。**不承诺 143 端点**；实际路由以
+`docs/openapi.json` 快照为准，错误码以 `docs/api-error-codes.md` 为准。
+
+契约冻结：路由或 schema 变更必须显式重新生成快照，否则契约测试失败：
+
+```bash
+ILLUMINATION_UPDATE_OPENAPI=1 uv run pytest tests/api/test_openapi_contract.py
+# Windows PowerShell：
+# $env:ILLUMINATION_UPDATE_OPENAPI=1; uv run pytest tests/api/test_openapi_contract.py
+```
+
 ## 质量门
 
 ```bash

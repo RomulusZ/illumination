@@ -1,0 +1,3529 @@
+{
+  "components": {
+    "schemas": {
+      "Action": {
+        "additionalProperties": false,
+        "properties": {
+          "action_id": {
+            "minLength": 1,
+            "title": "Action Id",
+            "type": "string"
+          },
+          "action_type": {
+            "$ref": "#/components/schemas/ActionType",
+            "default": "once"
+          },
+          "completed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          },
+          "cycle_id": {
+            "minLength": 1,
+            "title": "Cycle Id",
+            "type": "string"
+          },
+          "duration_min": {
+            "exclusiveMinimum": 0.0,
+            "title": "Duration Min",
+            "type": "integer"
+          },
+          "goal_id": {
+            "minLength": 1,
+            "title": "Goal Id",
+            "type": "string"
+          },
+          "is_deferred": {
+            "default": false,
+            "title": "Is Deferred",
+            "type": "boolean"
+          },
+          "metric_key": {
+            "$ref": "#/components/schemas/MetricKey"
+          },
+          "seq": {
+            "minimum": 1.0,
+            "title": "Seq",
+            "type": "integer"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ActionStatus",
+            "default": "pending"
+          },
+          "title": {
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "cycle_id",
+          "goal_id",
+          "seq",
+          "title",
+          "metric_key",
+          "duration_min",
+          "action_id"
+        ],
+        "title": "Action",
+        "type": "object"
+      },
+      "ActionCompleteRequest": {
+        "additionalProperties": false,
+        "description": "Empty closed body: completion time comes from the server clock.",
+        "properties": {},
+        "title": "ActionCompleteRequest",
+        "type": "object"
+      },
+      "ActionCompletionResult": {
+        "additionalProperties": false,
+        "description": "完成结果；重复完成返回原记录，already_completed=True。",
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/Action"
+          },
+          "already_completed": {
+            "title": "Already Completed",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "action",
+          "already_completed"
+        ],
+        "title": "ActionCompletionResult",
+        "type": "object"
+      },
+      "ActionPlanRequest": {
+        "additionalProperties": false,
+        "description": "Action input scoped by the cycle path, not client-supplied ownership.",
+        "properties": {
+          "action_type": {
+            "$ref": "#/components/schemas/ActionType",
+            "default": "once"
+          },
+          "duration_min": {
+            "exclusiveMinimum": 0.0,
+            "title": "Duration Min",
+            "type": "integer"
+          },
+          "is_deferred": {
+            "default": false,
+            "title": "Is Deferred",
+            "type": "boolean"
+          },
+          "metric_key": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MetricKey"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "seq": {
+            "minimum": 1.0,
+            "title": "Seq",
+            "type": "integer"
+          },
+          "title": {
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "seq",
+          "title",
+          "duration_min"
+        ],
+        "title": "ActionPlanRequest",
+        "type": "object"
+      },
+      "ActionStatus": {
+        "description": "动作状态；done / failed 必须有完成时间。",
+        "enum": [
+          "pending",
+          "done",
+          "skipped",
+          "failed"
+        ],
+        "title": "ActionStatus",
+        "type": "string"
+      },
+      "ActionType": {
+        "description": "动作是一次性还是周期重复。",
+        "enum": [
+          "once",
+          "recurring"
+        ],
+        "title": "ActionType",
+        "type": "string"
+      },
+      "AvailabilityAnswer": {
+        "description": "反校验 Q2：证据能否持续拿到。",
+        "enum": [
+          "now",
+          "needs_setup",
+          "no",
+          "unknown"
+        ],
+        "title": "AvailabilityAnswer",
+        "type": "string"
+      },
+      "BaselineState": {
+        "description": "基线三态；unknown 时不得给出数值。",
+        "enum": [
+          "measured",
+          "estimate",
+          "unknown"
+        ],
+        "title": "BaselineState",
+        "type": "string"
+      },
+      "ConfirmedCountResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "confirmed_count": {
+            "title": "Confirmed Count",
+            "type": "integer"
+          },
+          "goal_id": {
+            "title": "Goal Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "goal_id",
+          "confirmed_count"
+        ],
+        "title": "ConfirmedCountResponse",
+        "type": "object"
+      },
+      "CurrentUserResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "user_id": {
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id",
+          "display_name"
+        ],
+        "title": "CurrentUserResponse",
+        "type": "object"
+      },
+      "Cycle": {
+        "additionalProperties": false,
+        "properties": {
+          "budget_minutes": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budget Minutes"
+          },
+          "closing_until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closing Until"
+          },
+          "cycle_id": {
+            "minLength": 1,
+            "title": "Cycle Id",
+            "type": "string"
+          },
+          "end_at": {
+            "format": "date-time",
+            "title": "End At",
+            "type": "string"
+          },
+          "goal_id": {
+            "minLength": 1,
+            "title": "Goal Id",
+            "type": "string"
+          },
+          "goal_version_id": {
+            "minLength": 1,
+            "title": "Goal Version Id",
+            "type": "string"
+          },
+          "seq": {
+            "minimum": 1.0,
+            "title": "Seq",
+            "type": "integer"
+          },
+          "start_at": {
+            "format": "date-time",
+            "title": "Start At",
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/CycleState",
+            "default": "active"
+          }
+        },
+        "required": [
+          "goal_id",
+          "goal_version_id",
+          "seq",
+          "start_at",
+          "end_at",
+          "cycle_id"
+        ],
+        "title": "Cycle",
+        "type": "object"
+      },
+      "CyclePlanRequest": {
+        "additionalProperties": false,
+        "description": "Client-owned planning fields; identity and state stay server-owned.",
+        "properties": {
+          "budget_minutes": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budget Minutes"
+          },
+          "end_at": {
+            "format": "date-time",
+            "title": "End At",
+            "type": "string"
+          },
+          "goal_id": {
+            "format": "uuid",
+            "title": "Goal Id",
+            "type": "string"
+          },
+          "goal_version_id": {
+            "format": "uuid",
+            "title": "Goal Version Id",
+            "type": "string"
+          },
+          "seq": {
+            "minimum": 1.0,
+            "title": "Seq",
+            "type": "integer"
+          },
+          "start_at": {
+            "format": "date-time",
+            "title": "Start At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "goal_id",
+          "goal_version_id",
+          "seq",
+          "start_at",
+          "end_at"
+        ],
+        "title": "CyclePlanRequest",
+        "type": "object"
+      },
+      "CycleResult": {
+        "description": "周期评估结论；partial 是目标级属性，不是周期结论。",
+        "enum": [
+          "met",
+          "not_met",
+          "insufficient_data",
+          "aborted"
+        ],
+        "title": "CycleResult",
+        "type": "string"
+      },
+      "CycleReviewRequest": {
+        "additionalProperties": false,
+        "description": "The metric template supplies the verdict rule; the service never guesses.",
+        "properties": {
+          "milestone_reached": {
+            "default": false,
+            "title": "Milestone Reached",
+            "type": "boolean"
+          },
+          "rule": {
+            "$ref": "#/components/schemas/CycleReviewRule"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
+          }
+        },
+        "required": [
+          "rule"
+        ],
+        "title": "CycleReviewRequest",
+        "type": "object"
+      },
+      "CycleReviewResult": {
+        "additionalProperties": false,
+        "description": "评估及当时的输入计数快照；正文证据不进入返回值。",
+        "properties": {
+          "action_count": {
+            "title": "Action Count",
+            "type": "integer"
+          },
+          "completed_action_count": {
+            "title": "Completed Action Count",
+            "type": "integer"
+          },
+          "confirmed_evidence_count": {
+            "title": "Confirmed Evidence Count",
+            "type": "integer"
+          },
+          "cycle": {
+            "$ref": "#/components/schemas/Cycle"
+          },
+          "data_point_count": {
+            "title": "Data Point Count",
+            "type": "integer"
+          },
+          "observed_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observed Value"
+          },
+          "review": {
+            "$ref": "#/components/schemas/Review"
+          }
+        },
+        "required": [
+          "review",
+          "cycle",
+          "confirmed_evidence_count",
+          "data_point_count",
+          "action_count",
+          "completed_action_count",
+          "observed_value"
+        ],
+        "title": "CycleReviewResult",
+        "type": "object"
+      },
+      "CycleReviewRule": {
+        "additionalProperties": false,
+        "description": "由指标模板显式提供的判定口径；服务不猜测模板默认值。",
+        "properties": {
+          "aggregation": {
+            "enum": [
+              "sum",
+              "mean"
+            ],
+            "title": "Aggregation",
+            "type": "string"
+          },
+          "minimum_data_points": {
+            "minimum": 1.0,
+            "title": "Minimum Data Points",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "aggregation",
+          "minimum_data_points"
+        ],
+        "title": "CycleReviewRule",
+        "type": "object"
+      },
+      "CycleState": {
+        "description": "节奏单元状态（4 态）。",
+        "enum": [
+          "frozen",
+          "active",
+          "closing",
+          "reviewed"
+        ],
+        "title": "CycleState",
+        "type": "string"
+      },
+      "Evidence": {
+        "additionalProperties": false,
+        "properties": {
+          "action_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Action Id"
+          },
+          "captured_at": {
+            "format": "date-time",
+            "title": "Captured At",
+            "type": "string"
+          },
+          "confirmed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmed At"
+          },
+          "cycle_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cycle Id"
+          },
+          "day_cutoff_date": {
+            "format": "date",
+            "title": "Day Cutoff Date",
+            "type": "string"
+          },
+          "display_unit_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Unit Code"
+          },
+          "entered_unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entered Unit"
+          },
+          "entered_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entered Value"
+          },
+          "evidence_id": {
+            "minLength": 1,
+            "title": "Evidence Id",
+            "type": "string"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "external_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Id"
+          },
+          "goal_id": {
+            "minLength": 1,
+            "title": "Goal Id",
+            "type": "string"
+          },
+          "metric_key": {
+            "$ref": "#/components/schemas/MetricKey"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/EvidenceMode",
+            "default": "normal"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "source_channel": {
+            "$ref": "#/components/schemas/EvidenceChannel"
+          },
+          "source_device": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Device"
+          },
+          "status": {
+            "$ref": "#/components/schemas/EvidenceStatus"
+          },
+          "unit_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Code"
+          },
+          "value_calc": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value Calc"
+          }
+        },
+        "required": [
+          "goal_id",
+          "metric_key",
+          "captured_at",
+          "source_channel",
+          "status",
+          "evidence_id",
+          "day_cutoff_date"
+        ],
+        "title": "Evidence",
+        "type": "object"
+      },
+      "EvidenceChannel": {
+        "description": "证据的输入通道；与定值状态正交。",
+        "enum": [
+          "manual",
+          "device"
+        ],
+        "title": "EvidenceChannel",
+        "type": "string"
+      },
+      "EvidenceCreate": {
+        "additionalProperties": false,
+        "description": "一次证据提交；来源通道与采集时间必填。",
+        "properties": {
+          "action_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Action Id"
+          },
+          "captured_at": {
+            "format": "date-time",
+            "title": "Captured At",
+            "type": "string"
+          },
+          "confirmed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmed At"
+          },
+          "cycle_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cycle Id"
+          },
+          "display_unit_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Unit Code"
+          },
+          "entered_unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entered Unit"
+          },
+          "entered_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entered Value"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "external_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Id"
+          },
+          "goal_id": {
+            "minLength": 1,
+            "title": "Goal Id",
+            "type": "string"
+          },
+          "metric_key": {
+            "$ref": "#/components/schemas/MetricKey"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/EvidenceMode",
+            "default": "normal"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "source_channel": {
+            "$ref": "#/components/schemas/EvidenceChannel"
+          },
+          "source_device": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Device"
+          },
+          "status": {
+            "$ref": "#/components/schemas/EvidenceStatus"
+          },
+          "unit_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Code"
+          },
+          "value_calc": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value Calc"
+          }
+        },
+        "required": [
+          "goal_id",
+          "metric_key",
+          "captured_at",
+          "source_channel",
+          "status"
+        ],
+        "title": "EvidenceCreate",
+        "type": "object"
+      },
+      "EvidenceMode": {
+        "description": "证据模式；log_only 只记录，不进入单元判定。",
+        "enum": [
+          "normal",
+          "log_only"
+        ],
+        "title": "EvidenceMode",
+        "type": "string"
+      },
+      "EvidenceStatus": {
+        "description": "证据的定值状态；candidate 不计入任何计数与判定。",
+        "enum": [
+          "confirmed",
+          "candidate"
+        ],
+        "title": "EvidenceStatus",
+        "type": "string"
+      },
+      "EvidenceSubmissionResult": {
+        "additionalProperties": false,
+        "description": "提交结果；重放返回原证据，already_recorded=True。",
+        "properties": {
+          "already_recorded": {
+            "title": "Already Recorded",
+            "type": "boolean"
+          },
+          "confirmed_count": {
+            "title": "Confirmed Count",
+            "type": "integer"
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence"
+          }
+        },
+        "required": [
+          "evidence",
+          "already_recorded",
+          "confirmed_count"
+        ],
+        "title": "EvidenceSubmissionResult",
+        "type": "object"
+      },
+      "EvidenceSubmitRequest": {
+        "additionalProperties": false,
+        "description": "Evidence fields plus the optional offline idempotency channel.",
+        "properties": {
+          "action_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Action Id"
+          },
+          "captured_at": {
+            "format": "date-time",
+            "title": "Captured At",
+            "type": "string"
+          },
+          "client_op_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Op Id"
+          },
+          "confirmed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmed At"
+          },
+          "cycle_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cycle Id"
+          },
+          "device_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Device Id"
+          },
+          "display_unit_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Unit Code"
+          },
+          "entered_unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entered Unit"
+          },
+          "entered_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entered Value"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "external_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Id"
+          },
+          "goal_id": {
+            "minLength": 1,
+            "title": "Goal Id",
+            "type": "string"
+          },
+          "metric_key": {
+            "$ref": "#/components/schemas/MetricKey"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/EvidenceMode",
+            "default": "normal"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "source_channel": {
+            "$ref": "#/components/schemas/EvidenceChannel"
+          },
+          "source_device": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Device"
+          },
+          "status": {
+            "$ref": "#/components/schemas/EvidenceStatus"
+          },
+          "unit_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Code"
+          },
+          "value_calc": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value Calc"
+          }
+        },
+        "required": [
+          "goal_id",
+          "metric_key",
+          "captured_at",
+          "source_channel",
+          "status"
+        ],
+        "title": "EvidenceSubmitRequest",
+        "type": "object"
+      },
+      "FieldDecision": {
+        "additionalProperties": false,
+        "properties": {
+          "decision": {
+            "enum": [
+              "accepted",
+              "rejected",
+              "conflict"
+            ],
+            "title": "Decision",
+            "type": "string"
+          },
+          "field": {
+            "minLength": 1,
+            "title": "Field",
+            "type": "string"
+          },
+          "reason_code": {
+            "minLength": 1,
+            "title": "Reason Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "field",
+          "decision",
+          "reason_code"
+        ],
+        "title": "FieldDecision",
+        "type": "object"
+      },
+      "Goal": {
+        "additionalProperties": false,
+        "description": "目标的稳定身份；验收口径在版本快照里。",
+        "properties": {
+          "closed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed At"
+          },
+          "closure_type": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GoalClosureType"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "current_version": {
+            "default": 1,
+            "minimum": 1.0,
+            "title": "Current Version",
+            "type": "integer"
+          },
+          "goal_id": {
+            "minLength": 1,
+            "title": "Goal Id",
+            "type": "string"
+          },
+          "intent": {
+            "$ref": "#/components/schemas/GoalIntent"
+          },
+          "intent_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Intent Id"
+          },
+          "name_final": {
+            "minLength": 1,
+            "title": "Name Final",
+            "type": "string"
+          },
+          "plan_start_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Start Date"
+          },
+          "role": {
+            "$ref": "#/components/schemas/GoalRole"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "status": {
+            "$ref": "#/components/schemas/GoalStatus",
+            "default": "planned"
+          }
+        },
+        "required": [
+          "goal_id",
+          "name_final",
+          "intent",
+          "role"
+        ],
+        "title": "Goal",
+        "type": "object"
+      },
+      "GoalChangeKind": {
+        "description": "目标版本变更类型；版本只追加，不回写历史。",
+        "enum": [
+          "initial",
+          "semantic",
+          "intent_change",
+          "replan"
+        ],
+        "title": "GoalChangeKind",
+        "type": "string"
+      },
+      "GoalClosureType": {
+        "description": "目标收口原因；与数据库约束保持一致。",
+        "enum": [
+          "achieved",
+          "partial",
+          "archived_at_met",
+          "replanned",
+          "abandoned",
+          "expired",
+          "split",
+          "merged"
+        ],
+        "title": "GoalClosureType",
+        "type": "string"
+      },
+      "GoalIntent": {
+        "description": "目标的意图类型；maintain 不允许占用主位。",
+        "enum": [
+          "advance",
+          "maintain"
+        ],
+        "title": "GoalIntent",
+        "type": "string"
+      },
+      "GoalLockRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "goal": {
+            "$ref": "#/components/schemas/Goal"
+          },
+          "readiness": {
+            "$ref": "#/components/schemas/ReadinessAnswers"
+          },
+          "version": {
+            "$ref": "#/components/schemas/GoalVersionCreate"
+          }
+        },
+        "required": [
+          "goal",
+          "version",
+          "readiness"
+        ],
+        "title": "GoalLockRequest",
+        "type": "object"
+      },
+      "GoalLockResult": {
+        "additionalProperties": false,
+        "description": "锁定结果；重复提交返回既有目标，created=False。",
+        "properties": {
+          "created": {
+            "title": "Created",
+            "type": "boolean"
+          },
+          "goal": {
+            "$ref": "#/components/schemas/Goal"
+          },
+          "version": {
+            "$ref": "#/components/schemas/GoalVersion"
+          }
+        },
+        "required": [
+          "goal",
+          "version",
+          "created"
+        ],
+        "title": "GoalLockResult",
+        "type": "object"
+      },
+      "GoalRole": {
+        "description": "目标名额角色：1 个主位 + 最多 2 个辅位（P0 单目标切片）。",
+        "enum": [
+          "primary",
+          "secondary"
+        ],
+        "title": "GoalRole",
+        "type": "string"
+      },
+      "GoalSnapshot": {
+        "additionalProperties": false,
+        "description": "当前目标及其不可变版本快照。",
+        "properties": {
+          "goal": {
+            "$ref": "#/components/schemas/Goal"
+          },
+          "version": {
+            "$ref": "#/components/schemas/GoalVersion"
+          }
+        },
+        "required": [
+          "goal",
+          "version"
+        ],
+        "title": "GoalSnapshot",
+        "type": "object"
+      },
+      "GoalStatus": {
+        "description": "目标生命周期状态（8 态）。",
+        "enum": [
+          "planned",
+          "active",
+          "achieved",
+          "archived",
+          "abandoned",
+          "expired",
+          "withdrawn",
+          "paused"
+        ],
+        "title": "GoalStatus",
+        "type": "string"
+      },
+      "GoalTransitionRequest": {
+        "additionalProperties": false,
+        "description": "Client selects the target state; timing stays server-owned.",
+        "properties": {
+          "closure_type": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GoalClosureType"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "target": {
+            "$ref": "#/components/schemas/GoalStatus"
+          }
+        },
+        "required": [
+          "target"
+        ],
+        "title": "GoalTransitionRequest",
+        "type": "object"
+      },
+      "GoalVersion": {
+        "additionalProperties": false,
+        "description": "已落库的版本；append-only，历史行不更新。",
+        "properties": {
+          "change_kind": {
+            "$ref": "#/components/schemas/GoalChangeKind"
+          },
+          "change_note": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Note"
+          },
+          "constraints": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Constraints",
+            "type": "array"
+          },
+          "deadline_end": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deadline End"
+          },
+          "effective_at": {
+            "format": "date-time",
+            "title": "Effective At",
+            "type": "string"
+          },
+          "feedback_interval_days": {
+            "maximum": 30.0,
+            "minimum": 1.0,
+            "title": "Feedback Interval Days",
+            "type": "integer"
+          },
+          "goal_id": {
+            "minLength": 1,
+            "title": "Goal Id",
+            "type": "string"
+          },
+          "has_no_constraints": {
+            "default": false,
+            "title": "Has No Constraints",
+            "type": "boolean"
+          },
+          "intent": {
+            "$ref": "#/components/schemas/GoalIntent"
+          },
+          "interval_source": {
+            "$ref": "#/components/schemas/IntervalSource"
+          },
+          "metrics": {
+            "items": {
+              "$ref": "#/components/schemas/Metric"
+            },
+            "title": "Metrics",
+            "type": "array"
+          },
+          "role": {
+            "$ref": "#/components/schemas/GoalRole"
+          },
+          "statement": {
+            "minLength": 1,
+            "title": "Statement",
+            "type": "string"
+          },
+          "version_id": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version Id"
+          },
+          "version_no": {
+            "minimum": 1.0,
+            "title": "Version No",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "statement",
+          "intent",
+          "role",
+          "feedback_interval_days",
+          "interval_source",
+          "change_kind",
+          "effective_at",
+          "metrics",
+          "goal_id",
+          "version_no"
+        ],
+        "title": "GoalVersion",
+        "type": "object"
+      },
+      "GoalVersionCreate": {
+        "additionalProperties": false,
+        "description": "一次可追加的验收口径快照输入。",
+        "properties": {
+          "change_kind": {
+            "$ref": "#/components/schemas/GoalChangeKind"
+          },
+          "change_note": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Note"
+          },
+          "constraints": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Constraints",
+            "type": "array"
+          },
+          "deadline_end": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deadline End"
+          },
+          "effective_at": {
+            "format": "date-time",
+            "title": "Effective At",
+            "type": "string"
+          },
+          "feedback_interval_days": {
+            "maximum": 30.0,
+            "minimum": 1.0,
+            "title": "Feedback Interval Days",
+            "type": "integer"
+          },
+          "has_no_constraints": {
+            "default": false,
+            "title": "Has No Constraints",
+            "type": "boolean"
+          },
+          "intent": {
+            "$ref": "#/components/schemas/GoalIntent"
+          },
+          "interval_source": {
+            "$ref": "#/components/schemas/IntervalSource"
+          },
+          "metrics": {
+            "items": {
+              "$ref": "#/components/schemas/Metric"
+            },
+            "title": "Metrics",
+            "type": "array"
+          },
+          "role": {
+            "$ref": "#/components/schemas/GoalRole"
+          },
+          "statement": {
+            "minLength": 1,
+            "title": "Statement",
+            "type": "string"
+          }
+        },
+        "required": [
+          "statement",
+          "intent",
+          "role",
+          "feedback_interval_days",
+          "interval_source",
+          "change_kind",
+          "effective_at",
+          "metrics"
+        ],
+        "title": "GoalVersionCreate",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "HealthResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "status": {
+            "const": "ok",
+            "default": "ok",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "title": "HealthResponse",
+        "type": "object"
+      },
+      "IntakeStartRequest": {
+        "additionalProperties": false,
+        "description": "Client-owned intake input; user identity and thread ownership stay server-side.",
+        "properties": {
+          "answers": {
+            "$ref": "#/components/schemas/ReadinessAnswers"
+          },
+          "goal": {
+            "$ref": "#/components/schemas/Goal"
+          },
+          "user_input": {
+            "minLength": 1,
+            "title": "User Input",
+            "type": "string"
+          },
+          "version": {
+            "$ref": "#/components/schemas/GoalVersion"
+          }
+        },
+        "required": [
+          "user_input",
+          "goal",
+          "version",
+          "answers"
+        ],
+        "title": "IntakeStartRequest",
+        "type": "object"
+      },
+      "Intent": {
+        "additionalProperties": false,
+        "properties": {
+          "intended_start_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Intended Start Date"
+          },
+          "intent_id": {
+            "minLength": 1,
+            "title": "Intent Id",
+            "type": "string"
+          },
+          "situation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Situation"
+          },
+          "statement": {
+            "minLength": 1,
+            "title": "Statement",
+            "type": "string"
+          }
+        },
+        "required": [
+          "statement",
+          "intent_id"
+        ],
+        "title": "Intent",
+        "type": "object"
+      },
+      "IntentCreate": {
+        "additionalProperties": false,
+        "description": "入口对话产出的意图；不占目标名额。",
+        "properties": {
+          "intended_start_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Intended Start Date"
+          },
+          "situation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Situation"
+          },
+          "statement": {
+            "minLength": 1,
+            "title": "Statement",
+            "type": "string"
+          }
+        },
+        "required": [
+          "statement"
+        ],
+        "title": "IntentCreate",
+        "type": "object"
+      },
+      "IntervalSource": {
+        "description": "反馈间隔的来源；推断值必须由用户确认后才可进 L3。",
+        "enum": [
+          "user_input",
+          "template_default",
+          "rule_inferred",
+          "fallback"
+        ],
+        "title": "IntervalSource",
+        "type": "string"
+      },
+      "JsonValue": {},
+      "LoginRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "invite_code": {
+            "format": "password",
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Invite Code",
+            "type": "string",
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "invite_code"
+        ],
+        "title": "LoginRequest",
+        "type": "object"
+      },
+      "LoginResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "access_token": {
+            "title": "Access Token",
+            "type": "string"
+          },
+          "csrf_token": {
+            "title": "Csrf Token",
+            "type": "string"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "token_type": {
+            "const": "bearer",
+            "default": "bearer",
+            "title": "Token Type",
+            "type": "string"
+          },
+          "user_id": {
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id",
+          "display_name",
+          "access_token",
+          "csrf_token"
+        ],
+        "title": "LoginResponse",
+        "type": "object"
+      },
+      "LogoutResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "status": {
+            "const": "logged_out",
+            "default": "logged_out",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "title": "LogoutResponse",
+        "type": "object"
+      },
+      "Metric": {
+        "additionalProperties": false,
+        "description": "目标版本内的一个观测项；基线三态与目标形态由代码校验。",
+        "properties": {
+          "baseline_captured_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Baseline Captured At"
+          },
+          "baseline_state": {
+            "$ref": "#/components/schemas/BaselineState"
+          },
+          "baseline_unit_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Baseline Unit Code"
+          },
+          "baseline_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Baseline Value"
+          },
+          "direction": {
+            "$ref": "#/components/schemas/MetricDirection",
+            "default": "up"
+          },
+          "display_unit_code": {
+            "minLength": 1,
+            "title": "Display Unit Code",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/MetricKind"
+          },
+          "metric_key": {
+            "$ref": "#/components/schemas/MetricKey"
+          },
+          "name": {
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "target_expected_state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Expected State"
+          },
+          "target_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Value"
+          },
+          "threshold_source": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ThresholdSource"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unit_code": {
+            "minLength": 1,
+            "title": "Unit Code",
+            "type": "string"
+          },
+          "written_in": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ThresholdWriteWindow"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "metric_key",
+          "name",
+          "kind",
+          "unit_code",
+          "display_unit_code",
+          "baseline_state"
+        ],
+        "title": "Metric",
+        "type": "object"
+      },
+      "MetricDirection": {
+        "description": "数值指标的期望方向。",
+        "enum": [
+          "up",
+          "down",
+          "hold"
+        ],
+        "title": "MetricDirection",
+        "type": "string"
+      },
+      "MetricKey": {
+        "description": "指标在目标版本内的固定槽位。",
+        "enum": [
+          "primary",
+          "secondary_1",
+          "secondary_2"
+        ],
+        "title": "MetricKey",
+        "type": "string"
+      },
+      "MetricKind": {
+        "description": "指标形态，决定目标值的表达方式。",
+        "enum": [
+          "numeric",
+          "state",
+          "artifact"
+        ],
+        "title": "MetricKind",
+        "type": "string"
+      },
+      "OfflineOperation": {
+        "additionalProperties": false,
+        "description": "本地队列信封；证据使用领域模型，未知编辑字段只用于显式拒绝。",
+        "properties": {
+          "action_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Action Id"
+          },
+          "base_rev": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Rev"
+          },
+          "captured_at": {
+            "format": "date-time",
+            "title": "Captured At",
+            "type": "string"
+          },
+          "client_op_id": {
+            "minLength": 1,
+            "title": "Client Op Id",
+            "type": "string"
+          },
+          "device_id": {
+            "minLength": 1,
+            "title": "Device Id",
+            "type": "string"
+          },
+          "evidence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EvidenceCreate"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "field": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Field"
+          },
+          "op_type": {
+            "minLength": 1,
+            "title": "Op Type",
+            "type": "string"
+          },
+          "value": {
+            "$ref": "#/components/schemas/JsonValue"
+          }
+        },
+        "required": [
+          "op_type",
+          "client_op_id",
+          "device_id",
+          "captured_at"
+        ],
+        "title": "OfflineOperation",
+        "type": "object"
+      },
+      "OfflineOperationResult": {
+        "additionalProperties": false,
+        "properties": {
+          "client_op_id": {
+            "title": "Client Op Id",
+            "type": "string"
+          },
+          "decisions": {
+            "items": {
+              "$ref": "#/components/schemas/FieldDecision"
+            },
+            "title": "Decisions",
+            "type": "array"
+          },
+          "op_type": {
+            "title": "Op Type",
+            "type": "string"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/SyncOpOutcome"
+          },
+          "result_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result Ref"
+          }
+        },
+        "required": [
+          "client_op_id",
+          "op_type",
+          "outcome",
+          "decisions"
+        ],
+        "title": "OfflineOperationResult",
+        "type": "object"
+      },
+      "OfflineSyncRequest": {
+        "additionalProperties": false,
+        "description": "Bounded offline envelope; each operation is adjudicated independently.",
+        "properties": {
+          "operations": {
+            "items": {
+              "$ref": "#/components/schemas/OfflineOperation"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Operations",
+            "type": "array"
+          }
+        },
+        "required": [
+          "operations"
+        ],
+        "title": "OfflineSyncRequest",
+        "type": "object"
+      },
+      "OfflineSyncResult": {
+        "additionalProperties": false,
+        "properties": {
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/OfflineOperationResult"
+            },
+            "title": "Results",
+            "type": "array"
+          }
+        },
+        "required": [
+          "results"
+        ],
+        "title": "OfflineSyncResult",
+        "type": "object"
+      },
+      "ReadinessAnswers": {
+        "additionalProperties": false,
+        "description": "入口对话收集到的结构化答案；缺失字段一律保持 None，不填默认值。",
+        "properties": {
+          "baseline_state": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BaselineState"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "baseline_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Baseline Value"
+          },
+          "constraints": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Constraints",
+            "type": "array"
+          },
+          "constraints_none": {
+            "default": false,
+            "title": "Constraints None",
+            "type": "boolean"
+          },
+          "deadline": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deadline"
+          },
+          "direction": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Direction"
+          },
+          "feedback_interval_days": {
+            "anyOf": [
+              {
+                "maximum": 90.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feedback Interval Days"
+          },
+          "metric_key": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MetricKey"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "q1_validity": {
+            "$ref": "#/components/schemas/ValidityAnswer",
+            "default": "unknown"
+          },
+          "q2_availability": {
+            "$ref": "#/components/schemas/AvailabilityAnswer",
+            "default": "unknown"
+          },
+          "statement": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Statement"
+          },
+          "target_expected_state": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Expected State"
+          },
+          "target_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Value"
+          }
+        },
+        "title": "ReadinessAnswers",
+        "type": "object"
+      },
+      "ReadinessLevel": {
+        "description": "就绪度 L0–L3；界面只显示对应的人话，不暴露级别。",
+        "enum": [
+          "L0",
+          "L1",
+          "L2",
+          "L3"
+        ],
+        "title": "ReadinessLevel",
+        "type": "string"
+      },
+      "ReadinessResult": {
+        "additionalProperties": false,
+        "description": "判定结果；停锁原因与缺失条件均为稳定标识，不依赖异常文本。",
+        "properties": {
+          "level": {
+            "$ref": "#/components/schemas/ReadinessLevel"
+          },
+          "missing_fields": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing Fields",
+            "type": "array"
+          },
+          "stop_lock": {
+            "title": "Stop Lock",
+            "type": "boolean"
+          },
+          "stop_reasons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Stop Reasons",
+            "type": "array"
+          }
+        },
+        "required": [
+          "level",
+          "missing_fields",
+          "stop_lock",
+          "stop_reasons"
+        ],
+        "title": "ReadinessResult",
+        "type": "object"
+      },
+      "Review": {
+        "additionalProperties": false,
+        "properties": {
+          "cycle_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cycle Id"
+          },
+          "cycle_result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CycleResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "decision": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StageDecision"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "gap_bucket": {
+            "anyOf": [
+              {
+                "maximum": 3.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gap Bucket"
+          },
+          "gap_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gap Note"
+          },
+          "goal_id": {
+            "minLength": 1,
+            "title": "Goal Id",
+            "type": "string"
+          },
+          "is_deferred": {
+            "default": false,
+            "title": "Is Deferred",
+            "type": "boolean"
+          },
+          "milestone_reached": {
+            "default": false,
+            "title": "Milestone Reached",
+            "type": "boolean"
+          },
+          "override_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Override Reason"
+          },
+          "review_id": {
+            "minLength": 1,
+            "title": "Review Id",
+            "type": "string"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/ReviewScope"
+          },
+          "stage_index": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stage Index"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
+          },
+          "window_end": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Window End"
+          },
+          "window_start": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Window Start"
+          }
+        },
+        "required": [
+          "goal_id",
+          "scope",
+          "review_id"
+        ],
+        "title": "Review",
+        "type": "object"
+      },
+      "ReviewScope": {
+        "description": "评估作用域。",
+        "enum": [
+          "cycle",
+          "stage"
+        ],
+        "title": "ReviewScope",
+        "type": "string"
+      },
+      "StageDecision": {
+        "description": "阶段决策；advance 目标用前五个，maintain 目标用后三个。",
+        "enum": [
+          "continue",
+          "adjust_plan",
+          "renegotiate",
+          "replan",
+          "close",
+          "continue_maintain",
+          "adjust_standard",
+          "stop_maintain"
+        ],
+        "title": "StageDecision",
+        "type": "string"
+      },
+      "SyncOpOutcome": {
+        "description": "离线操作的裁决结果；duplicate 不产生新写入。",
+        "enum": [
+          "applied",
+          "duplicate",
+          "rejected"
+        ],
+        "title": "SyncOpOutcome",
+        "type": "string"
+      },
+      "ThresholdSource": {
+        "description": "阈值来源；不含模型生成。",
+        "enum": [
+          "user_input",
+          "template_default",
+          "user_confirmed_candidate"
+        ],
+        "title": "ThresholdSource",
+        "type": "string"
+      },
+      "ThresholdWriteWindow": {
+        "description": "阈值只允许在锁定前或重规划两个窗口写入。",
+        "enum": [
+          "plan",
+          "replan"
+        ],
+        "title": "ThresholdWriteWindow",
+        "type": "string"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      },
+      "ValidityAnswer": {
+        "description": "反校验 Q1：指标能否代表目标。",
+        "enum": [
+          "yes",
+          "partial",
+          "no",
+          "unknown"
+        ],
+        "title": "ValidityAnswer",
+        "type": "string"
+      }
+    }
+  },
+  "info": {
+    "title": "Illumination",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/v1/actions/{action_id}/complete": {
+      "post": {
+        "operationId": "complete_api_v1_actions__action_id__complete_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "action_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Action Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActionCompleteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActionCompletionResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Complete",
+        "tags": [
+          "cycles"
+        ]
+      }
+    },
+    "/api/v1/agent/intake": {
+      "post": {
+        "operationId": "start_intake_api_v1_agent_intake_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IntakeStartRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start Intake",
+        "tags": [
+          "agent"
+        ]
+      }
+    },
+    "/api/v1/agent/intake/{thread_id}/resume": {
+      "post": {
+        "operationId": "resume_intake_api_v1_agent_intake__thread_id__resume_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "thread_id",
+            "required": true,
+            "schema": {
+              "title": "Thread Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Resume Intake",
+        "tags": [
+          "agent"
+        ]
+      }
+    },
+    "/api/v1/auth/login": {
+      "post": {
+        "operationId": "login_api_v1_auth_login_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Login",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "operationId": "logout_api_v1_auth_logout_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogoutResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Logout",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/me": {
+      "get": {
+        "operationId": "current_user_api_v1_auth_me_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrentUserResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Current User",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/cycles": {
+      "post": {
+        "operationId": "create_cycle_api_v1_cycles_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CyclePlanRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Cycle"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Cycle",
+        "tags": [
+          "cycles"
+        ]
+      }
+    },
+    "/api/v1/cycles/current": {
+      "get": {
+        "operationId": "current_cycle_api_v1_cycles_current_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Cycle"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Current Cycle",
+        "tags": [
+          "cycles"
+        ]
+      }
+    },
+    "/api/v1/cycles/{cycle_id}/actions": {
+      "post": {
+        "operationId": "create_action_api_v1_cycles__cycle_id__actions_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "cycle_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Cycle Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActionPlanRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Action"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Action",
+        "tags": [
+          "cycles"
+        ]
+      }
+    },
+    "/api/v1/cycles/{cycle_id}/activate": {
+      "post": {
+        "operationId": "activate_api_v1_cycles__cycle_id__activate_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "cycle_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Cycle Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Cycle"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Activate",
+        "tags": [
+          "cycles"
+        ]
+      }
+    },
+    "/api/v1/cycles/{cycle_id}/close": {
+      "post": {
+        "operationId": "close_api_v1_cycles__cycle_id__close_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "cycle_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Cycle Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Cycle"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Close",
+        "tags": [
+          "reviews"
+        ]
+      }
+    },
+    "/api/v1/cycles/{cycle_id}/review": {
+      "get": {
+        "operationId": "stored_review_api_v1_cycles__cycle_id__review_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "cycle_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Cycle Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Review"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Stored Review",
+        "tags": [
+          "reviews"
+        ]
+      },
+      "post": {
+        "operationId": "review_api_v1_cycles__cycle_id__review_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "cycle_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Cycle Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CycleReviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CycleReviewResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Review",
+        "tags": [
+          "reviews"
+        ]
+      }
+    },
+    "/api/v1/evidence": {
+      "post": {
+        "description": "Submit once; either idempotency channel replays the original evidence.",
+        "operationId": "submit_api_v1_evidence_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EvidenceSubmitRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvidenceSubmissionResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Submit",
+        "tags": [
+          "evidence"
+        ]
+      }
+    },
+    "/api/v1/goals/current": {
+      "get": {
+        "operationId": "current_goal_api_v1_goals_current_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoalSnapshot"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Current Goal",
+        "tags": [
+          "goals"
+        ]
+      }
+    },
+    "/api/v1/goals/lock": {
+      "post": {
+        "operationId": "lock_api_v1_goals_lock_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoalLockRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoalLockResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Lock",
+        "tags": [
+          "goals"
+        ]
+      }
+    },
+    "/api/v1/goals/{goal_id}": {
+      "get": {
+        "operationId": "goal_detail_api_v1_goals__goal_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "goal_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Goal Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Goal"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Goal Detail",
+        "tags": [
+          "reviews"
+        ]
+      }
+    },
+    "/api/v1/goals/{goal_id}/evidence/confirmed-count": {
+      "get": {
+        "operationId": "confirmed_count_api_v1_goals__goal_id__evidence_confirmed_count_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "goal_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Goal Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfirmedCountResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Confirmed Count",
+        "tags": [
+          "evidence"
+        ]
+      }
+    },
+    "/api/v1/goals/{goal_id}/transitions": {
+      "post": {
+        "operationId": "transition_api_v1_goals__goal_id__transitions_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "goal_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Goal Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoalTransitionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Goal"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Transition",
+        "tags": [
+          "reviews"
+        ]
+      }
+    },
+    "/api/v1/goals/{goal_id}/versions/{version_no}": {
+      "get": {
+        "operationId": "goal_version_api_v1_goals__goal_id__versions__version_no__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "goal_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Goal Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "version_no",
+            "required": true,
+            "schema": {
+              "minimum": 1,
+              "title": "Version No",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoalVersion"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Goal Version",
+        "tags": [
+          "goals"
+        ]
+      }
+    },
+    "/api/v1/goals/{goal_id}/withdraw": {
+      "post": {
+        "operationId": "withdraw_api_v1_goals__goal_id__withdraw_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "goal_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Goal Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Goal"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Withdraw",
+        "tags": [
+          "goals"
+        ]
+      }
+    },
+    "/api/v1/intents": {
+      "post": {
+        "description": "Create a transient intent; it does not occupy a goal slot.",
+        "operationId": "create_intent_api_v1_intents_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IntentCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Intent"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Intent",
+        "tags": [
+          "goals"
+        ]
+      }
+    },
+    "/api/v1/readiness": {
+      "post": {
+        "operationId": "readiness_api_v1_readiness_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReadinessAnswers"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadinessResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Readiness",
+        "tags": [
+          "goals"
+        ]
+      }
+    },
+    "/api/v1/sync/offline": {
+      "post": {
+        "description": "Adjudicate each queued operation; rejected items never overwrite state.",
+        "operationId": "sync_api_v1_sync_offline_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OfflineSyncRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfflineSyncResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Sync",
+        "tags": [
+          "evidence"
+        ]
+      }
+    },
+    "/health": {
+      "get": {
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Health",
+        "tags": [
+          "system"
+        ]
+      }
+    }
+  }
+}
