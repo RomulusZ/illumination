@@ -5,6 +5,7 @@
 | ADR | 标题 | 状态 |
 |-----|------|------|
 | [0001](0001-src-illumination-package-layout.md) | `src/illumination` 包布局与分层 | Accepted |
+| [0002](0002-p1-hardening-baseline.md) | P1 遗留加固基线（会话、Intent、通知、调度） | Accepted |
 
 约定：
 

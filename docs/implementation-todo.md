@@ -291,3 +291,67 @@ git log -1 --oneline
 - FakeLLM 下完整旅程可重复运行；真实模型不是测试通过的必要条件。
 - 所有失败有稳定错误码，`partial/candidate/skipped` 不伪装成成功。
 - OpenAPI、README 与实际实现一致，未实现的设备接入、完整内容库和全部端点明确列入后续阶段。
+
+---
+
+## 8. P1：遗留加固
+
+> 主题与基线决策见 ADR 0002（`docs/decisions/0002-p1-hardening-baseline.md`）。
+> 只加固 P0 已声明的偏差，不引入执行器、审计、预算等新子系统。
+> 执行规则与 P0 相同：顺序执行、先测试后实现、五项质量门全绿才提交。
+
+### P1-01 持久化会话表与 SQL 适配器
+
+- **实现**：冻结 ADR 0002；迁移新增 `sessions` 表（token SHA-256 哈希唯一、`user_id`、`expires_at`、`revoked_at`、`created_at`）；实现 `SqlSessionStore`，与现有内存实现同一接口。
+- **规模**：约 120–180 行。
+- **测试**：`tests/repo/test_session_store.py` 用真实 PostgreSQL 覆盖签发读取、过期拒绝、撤销拒绝、哈希不明文、新实例（模拟重启）后可读。
+- **验收**：token 明文不出现在表与日志；同一接口两种实现行为一致。
+- **提交**：`feat(repo): persist auth sessions`
+
+### P1-02 AuthService 与组合根切换持久会话
+
+- **实现**：`runtime/composition.py` 改用 `SqlSessionStore`；登录/校验/登出走数据库；会话有效期由配置注入。
+- **规模**：约 80–140 行。
+- **测试**：`tests/api/test_session_persistence.py` 用 TestClient 重建应用（模拟重启）验证旧 token 仍可用、登出后 401、过期 401。
+- **验收**：重启不失效；P0 认证与 CSRF 测试全部保持绿色。
+- **提交**：`feat(api): survive restarts with persistent sessions`
+
+### P1-03 Intent 持久化
+
+- **实现**：迁移新增 `intents` 表；创建 Intent 落库并归属当前用户；提供按 ID 读取，跨用户 404。
+- **规模**：约 140–190 行。
+- **测试**：`tests/api/test_intents.py` 覆盖创建后可读、重建应用后可读、跨用户 404、请求体 `user_id` 注入拒绝。
+- **验收**：不再返回瞬态 ID；OpenAPI 快照同步更新。
+- **提交**：`feat(api): persist intake intents`
+
+### P1-04 通知 outbox 与提醒任务联动
+
+- **实现**：迁移新增 `notification_outbox` 表（`dedupe_key` 唯一、pending/sent/failed/skipped 状态、原因码）；提醒任务在现有 artifact 计划之外写入 outbox，沿用每日上限与窗口幂等。
+- **规模**：约 160–200 行。
+- **测试**：`tests/runtime/test_notification_outbox.py` 覆盖同窗口去重、上限截断、pending 初始状态、未配置通道时 skipped 原因显式。
+- **验收**：重复提醒不产生第二条 outbox 记录；状态与原因可查询。
+- **提交**：`feat(service): queue review reminders in notification outbox`
+
+### P1-05 NotifierPort 与 webhook 投递
+
+- **实现**：新增 `NotifierPort` 与 webhook 适配器（httpx，URL 可配置）；投递函数扫描 pending，成功 sent、失败 failed + 稳定错误码；新增只读 `GET /api/v1/notifications` 供验收查询。
+- **规模**：约 160–200 行。
+- **测试**：`tests/runtime/test_notification_delivery.py` mock httpx 覆盖成功、失败重试语义、无配置不投递；API 测试覆盖归属隔离与快照更新。
+- **验收**：投递不泄漏正文与密钥；未配置不虚报送达。
+- **提交**：`feat(runtime): deliver outbox notifications via webhook`
+
+### P1-06 调度器接入应用生命周期
+
+- **实现**：`illumination_scheduler_enabled` 默认 false；开启时在 FastAPI lifespan 启动 `build_scheduler`，关闭时成对 shutdown。
+- **规模**：约 80–130 行。
+- **测试**：`tests/api/test_scheduler_lifespan.py` 覆盖默认不启动、开启后注册三个任务、关闭后不再运行；不启动真实调度循环。
+- **验收**：TestClient 默认行为不变；开关与生命周期可重复验证。
+- **提交**：`feat(runtime): manage scheduler within app lifespan`
+
+### P1-07 P1 端到端与文档收口
+
+- **实现**：`tests/e2e/test_p1_hardening.py` 串联登录 → 重建应用 → 旧 token 可用 → Intent 可读 → 提醒落 outbox → 投递状态可查；更新 README、docs/agents.md 与 OpenAPI 快照。
+- **规模**：测试约 120–180 行。
+- **测试**：E2E 独立通过，完整套件通过。
+- **验收**：P1 三项偏差全部消除并在文档中如实更新；不虚报多通道通知与多实例调度。
+- **提交**：`test(e2e): verify p1 hardening journey`
