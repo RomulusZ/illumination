@@ -1,4 +1,4 @@
-"""Invite-code login and process-local opaque session authentication."""
+"""Invite-code login and persistent opaque session authentication."""
 
 import hmac
 import secrets
@@ -20,7 +20,6 @@ class AuthService:
     def __init__(self, *, invite_codes: str, sessions: SessionStorePort) -> None:
         self._invites = _parse_invite_codes(invite_codes)
         self._sessions = sessions
-        self._user_ids: dict[str, str] = {}
 
     def login(self, invite_code: str) -> LoginResult:
         invite = next(
@@ -35,7 +34,8 @@ class AuthService:
             raise InvalidInviteCodeError("邀请码无效")
 
         code, display_name = invite
-        user_id = self._user_ids.setdefault(code, str(uuid.uuid4()))
+        # 同一邀请码始终映射到同一用户，重启后身份连续，无需额外存储。
+        user_id = str(uuid.uuid5(uuid.NAMESPACE_URL, f"illumination:invite:{code}"))
         access_token = secrets.token_urlsafe(32)
         session = AuthSession(
             user_id=user_id,

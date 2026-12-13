@@ -4,6 +4,7 @@ from collections.abc import Iterator
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import Engine
 
 from illumination.config.settings import Settings
 from illumination.service.errors import GoalNotReadyError
@@ -11,9 +12,10 @@ from illumination.ui.api.app import create_app
 
 
 @pytest.fixture()
-def settings() -> Settings:
+def settings(schema_database_url: str, migrated_engine: Engine) -> Settings:
     return Settings(
         _env_file=None,
+        illumination_database_url=schema_database_url,
         illumination_invite_codes="bb_test=测试用户,bb_other=另一位用户",
         openai_api_key="sk-test-secret",
     )

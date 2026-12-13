@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable, Iterator
 from contextlib import AbstractContextManager, contextmanager
 from dataclasses import dataclass, field
+from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
@@ -15,8 +16,8 @@ from illumination.repo.db import build_database
 from illumination.repo.errors import RepoError
 from illumination.repo.file_artifact_store import FileArtifactStore
 from illumination.repo.llm_adapter import OpenAICompatibleLLM
-from illumination.repo.session_store import InMemorySessionStore
 from illumination.repo.sql_repositories import SqlUnitOfWork
+from illumination.repo.sql_session_store import SqlSessionStoreFactory
 from illumination.repo.stub_llm import StubPlannerLLM
 from illumination.repo.system_clock import SystemClock
 from illumination.runtime.intake_graph import (
@@ -119,7 +120,11 @@ def build_runtime(
         run_id_prefix=settings.illumination_run_id_prefix,
         auth=AuthService(
             invite_codes=settings.illumination_invite_codes.get_secret_value(),
-            sessions=InMemorySessionStore(),
+            sessions=SqlSessionStoreFactory(
+                database.session,
+                clock=clock,
+                ttl=timedelta(hours=settings.illumination_session_ttl_hours),
+            ),
         ),
         uow_factory=unit_of_work,
     )

@@ -30,7 +30,7 @@
 | 规划服务与结构化输出校验 | 已落地 | `service/planning.py`、`service/llm_structured.py` |
 | LangGraph 最小图 | 已落地（plan → finalize） | `runtime/pipeline.py` |
 | Artifact store | 已落地（本地文件） | `repo/file_artifact_store.py` |
-| 目标与执行侧持久化 | 已落地（users/goals/goal_versions/goal_metrics/cycles/actions/evidences/reviews/idempotency_keys/sync_ops/sessions；会话 SQL 适配器已实现，认证切换在 P1-02） | `repo/db.py`、`repo/models.py`、`repo/sql_session_store.py`、`alembic/` |
+| 目标与执行侧持久化 | 已落地（users/goals/goal_versions/goal_metrics/cycles/actions/evidences/reviews/idempotency_keys/sync_ops/sessions；认证已切换持久会话） | `repo/db.py`、`repo/models.py`、`repo/sql_session_store.py`、`alembic/` |
 | 仓储 Port 与 SQL 适配器 | 已落地（Goal/Cycle/Evidence/Review + UnitOfWork） | `types/ports.py`、`repo/sql_repositories.py` |
 | 业务日期、周期窗口与时钟偏差 | 已落地 | `service/time_rules.py` |
 | 就绪度 L0–L3 与停锁规则 | 已落地 | `service/readiness.py` |
@@ -43,7 +43,7 @@
 | 证据提交与幂等 | 已落地（manual/candidate/confirmed、双通道去重、仅 confirmed 计数） | `service/evidence_service.py` |
 | 离线补传与逐字段裁决 | 已落地（仅证据/动作完成、时钟策略、重放去重、冲突不覆盖） | `service/offline_sync.py` |
 | 周期评估与收口 | 已落地（1 天宽限、主指标按日聚合、显式判定口径、append-only Review） | `service/review_service.py` |
-| FastAPI 应用与认证 | 已落地（健康检查、邀请码登录、Cookie+CSRF/Bearer、统一错误映射；进程内会话，重启失效） | `runtime/app.py`、`ui/api/` |
+| FastAPI 应用与认证 | 已落地（健康检查、邀请码登录、Cookie+CSRF/Bearer、统一错误映射；PostgreSQL 持久会话：token 哈希存储、重启不失效、登出撤销、TTL 可配） | `runtime/app.py`、`ui/api/` |
 | Intent / Goal API | 已落地（瞬态 Intent、就绪度、幂等锁定、当前版本查询、24h 撤回、归属隔离） | `ui/api/goals.py` |
 | Cycle / Action API | 已落地（单元创建/激活/当前查询、动作创建/幂等完成、归属隔离与服务端完成时间） | `ui/api/cycles.py` |
 | Evidence / 离线同步 API | 已落地（证据提交、confirmed 计数、离线包同步；Idempotency-Key 与 client_op_id 双通道、时钟钳制/拒绝逐字段可见） | `ui/api/evidence.py` |
