@@ -682,3 +682,17 @@ class SyncOp(Base):
     outcome: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'applied'"))
     result_ref: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     error_code: Mapped[str | None] = mapped_column(Text)
+
+
+class SessionRow(Base):
+    """认证会话：只存 token 哈希；user_id 暂不设外键，兼容用户的懒创建语义。"""
+
+    __tablename__ = "sessions"
+
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    user_id: Mapped[str] = mapped_column(String(36), index=True, nullable=False)
+    display_name: Mapped[str] = mapped_column(String(128), nullable=False)
+    csrf_token: Mapped[str] = mapped_column(String(128), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
