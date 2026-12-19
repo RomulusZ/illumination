@@ -16,6 +16,7 @@
 | `intake_turn_limit_exceeded` | 409 | 入口对话推进轮次达到上限 |
 | `goal_lock_rejected` | 422 | 目标或版本快照不合法，锁定被拒绝 |
 | `goal_not_found` | 404 | 目标不存在或不属于当前用户 |
+| `intent_not_found` | 404 | 意图不存在或不属于当前用户 |
 | `goal_transition_rejected` | 409 | 非法目标状态迁移或缺少收口原因 |
 | `cycle_not_found` | 404 | 单元不存在或不属于当前用户 |
 | `cycle_activation_rejected` | 409 | 非法激活：非 frozen、已有 active 或提前超 14 天 |

@@ -178,5 +178,5 @@ def test_intent_contracts_validate_and_round_trip() -> None:
     with pytest.raises(ValidationError):
         IntentCreate(statement="")
     created = IntentCreate(statement="想跑得更稳", intended_start_date=date(2026, 3, 1))
-    intent = Intent(intent_id="intent_1", **created.model_dump())
+    intent = Intent(intent_id="intent_1", user_id="user_1", **created.model_dump())
     assert Intent.model_validate_json(intent.model_dump_json()) == intent

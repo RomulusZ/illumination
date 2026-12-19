@@ -696,3 +696,18 @@ class SessionRow(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class IntentRow(Base):
+    """入口对话产出的意图；归属用户，不占目标名额。"""
+
+    __tablename__ = "intents"
+
+    intent_id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    user_id: Mapped[str] = mapped_column(String(36), index=True, nullable=False)
+    statement: Mapped[str] = mapped_column(Text, nullable=False)
+    situation: Mapped[str | None] = mapped_column(Text)
+    intended_start_date: Mapped[date | None] = mapped_column(Date)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )

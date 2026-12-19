@@ -56,6 +56,7 @@ EXPECTED_TABLES = {
     "idempotency_keys",
     "sync_ops",
     "sessions",
+    "intents",
 }
 
 START = datetime(2026, 11, 16, 4, 0, tzinfo=UTC)

@@ -16,7 +16,7 @@ from illumination.types.execution import (
     Review,
     SyncOpRecord,
 )
-from illumination.types.goal import Goal, GoalVersion
+from illumination.types.goal import Goal, GoalVersion, Intent
 from illumination.types.llm import LLMRequest, LLMResponse
 
 
@@ -220,6 +220,19 @@ class SyncOpRepositoryPort(Protocol):
 
 
 @runtime_checkable
+class IntentRepositoryPort(Protocol):
+    """入口对话意图的持久化；按 user_id 归属隔离。"""
+
+    def add(self, intent: Intent) -> None:
+        """写入一个意图。"""
+        ...
+
+    def get_owned(self, user_id: str, intent_id: str) -> Intent | None:
+        """读取属于该用户的意图；跨用户返回 None。"""
+        ...
+
+
+@runtime_checkable
 class SessionStorePort(Protocol):
     """Opaque access-token to server-side session mapping."""
 
@@ -243,6 +256,11 @@ class UnitOfWorkPort(Protocol):
     @property
     def users(self) -> UserRepositoryPort:
         """用户身份仓储。"""
+        ...
+
+    @property
+    def intents(self) -> IntentRepositoryPort:
+        """入口意图仓储。"""
         ...
 
     @property

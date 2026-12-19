@@ -34,6 +34,7 @@ class IntentCreate(IlluminationModel):
 
 class Intent(IntentCreate):
     intent_id: str = Field(min_length=1)
+    user_id: str = Field(min_length=1)
 
 
 class Metric(IlluminationModel):

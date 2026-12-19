@@ -28,6 +28,7 @@ _STATUS_BY_CODE = {
     "intake_turn_limit_exceeded": 409,
     "goal_lock_rejected": 422,
     "goal_not_found": 404,
+    "intent_not_found": 404,
     "goal_transition_rejected": 409,
     "cycle_not_found": 404,
     "cycle_activation_rejected": 409,

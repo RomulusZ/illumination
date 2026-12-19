@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, Path, Request, Response, status
 from pydantic import field_validator
 
 from illumination.runtime.composition import Runtime
-from illumination.service.errors import ConfigurationError, GoalNotFoundError
+from illumination.service.errors import ConfigurationError, GoalNotFoundError, IntentNotFoundError
 from illumination.service.goal_closure import transition_goal
 from illumination.service.goal_lifecycle import GoalLockResult, lock_goal
 from illumination.service.readiness import ReadinessAnswers, ReadinessResult, assess_readiness
@@ -62,9 +62,33 @@ UnitOfWorkDependency = Annotated[UnitOfWorkPort, Depends(get_unit_of_work)]
 
 
 @router.post("/intents", response_model=Intent, status_code=status.HTTP_201_CREATED)
-def create_intent(payload: IntentCreate, _session: CSRFSessionDependency) -> Intent:
-    """Create a transient intent; it does not occupy a goal slot."""
-    return Intent(intent_id=str(uuid.uuid4()), **payload.model_dump())
+def create_intent(
+    payload: IntentCreate,
+    session: CSRFSessionDependency,
+    uow: UnitOfWorkDependency,
+) -> Intent:
+    """Create a persistent intent owned by the current user."""
+    intent = Intent(
+        intent_id=str(uuid.uuid4()),
+        user_id=session.user_id,
+        **payload.model_dump(),
+    )
+    uow.intents.add(intent)
+    uow.commit()
+    return intent
+
+
+@router.get("/intents/{intent_id}", response_model=Intent)
+def read_intent(
+    intent_id: str,
+    session: SessionDependency,
+    uow: UnitOfWorkDependency,
+) -> Intent:
+    """Read an intent that belongs to the current user."""
+    intent = uow.intents.get_owned(session.user_id, intent_id)
+    if intent is None:
+        raise IntentNotFoundError(f"intent {intent_id} 不存在")
+    return intent
 
 
 @router.post("/readiness", response_model=ReadinessResult)

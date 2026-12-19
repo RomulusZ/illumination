@@ -109,6 +109,12 @@ class GoalNotFoundError(IlluminationError):
     code = "goal_not_found"
 
 
+class IntentNotFoundError(IlluminationError):
+    """意图不存在或不属于当前用户。"""
+
+    code = "intent_not_found"
+
+
 class GoalTransitionRejected(IlluminationError):
     """目标状态迁移违反状态机、撤回窗口或收口口径。"""
 

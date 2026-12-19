@@ -20,6 +20,7 @@ from illumination.repo.models import Goal as GoalRow
 from illumination.repo.models import GoalMetric as MetricRow
 from illumination.repo.models import GoalVersion as VersionRow
 from illumination.repo.models import IdempotencyKey as IdempotencyRow
+from illumination.repo.models import IntentRow
 from illumination.repo.models import Review as ReviewRow
 from illumination.repo.models import SyncOp as SyncOpRow
 from illumination.repo.models import User as UserRow
@@ -41,13 +42,14 @@ from illumination.types.execution import (
     Review,
     SyncOpRecord,
 )
-from illumination.types.goal import Goal, GoalVersion, Metric
+from illumination.types.goal import Goal, GoalVersion, Intent, Metric
 from illumination.types.ports import (
     ActionRepositoryPort,
     CycleRepositoryPort,
     EvidenceRepositoryPort,
     GoalRepositoryPort,
     IdempotencyRepositoryPort,
+    IntentRepositoryPort,
     ReviewRepositoryPort,
     SyncOpRepositoryPort,
     UserRepositoryPort,
@@ -80,6 +82,37 @@ class SqlUserRepository:
         if self._session.get(UserRow, identity) is None:
             self._session.add(UserRow(id=identity, display_name=display_name))
             self._session.flush()
+
+
+class SqlIntentRepository:
+    """入口对话意图的持久化；按 user_id 归属隔离。"""
+
+    def __init__(self, session: Session) -> None:
+        self._session = session
+
+    def add(self, intent: Intent) -> None:
+        self._session.add(
+            IntentRow(
+                intent_id=intent.intent_id,
+                user_id=intent.user_id,
+                statement=intent.statement,
+                situation=intent.situation,
+                intended_start_date=intent.intended_start_date,
+            )
+        )
+        self._session.flush()
+
+    def get_owned(self, user_id: str, intent_id: str) -> Intent | None:
+        row = self._session.get(IntentRow, intent_id)
+        if row is None or row.user_id != user_id:
+            return None
+        return Intent(
+            intent_id=row.intent_id,
+            user_id=row.user_id,
+            statement=row.statement,
+            situation=row.situation,
+            intended_start_date=row.intended_start_date,
+        )
 
 
 class SqlGoalRepository:
@@ -393,6 +426,7 @@ class SqlUnitOfWork:
     def __init__(self, session: Session) -> None:
         self._session = session
         self.users: UserRepositoryPort = SqlUserRepository(session)
+        self.intents: IntentRepositoryPort = SqlIntentRepository(session)
         self.goals: GoalRepositoryPort = SqlGoalRepository(session)
         self.cycles: CycleRepositoryPort = SqlCycleRepository(session)
         self.actions: ActionRepositoryPort = SqlActionRepository(session)
