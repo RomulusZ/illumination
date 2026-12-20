@@ -91,7 +91,8 @@ def test_cross_user_intent_access_returns_404(client: TestClient) -> None:
     assert fetched.json()["error"]["code"] == "intent_not_found"
 
 
-def test_request_body_user_id_is_ignored(client: TestClient) -> None:
+def test_request_body_user_id_is_rejected(client: TestClient) -> None:
+    """IlluminationModel extra=forbid 拒绝请求体注入 user_id。"""
     foreign = str(uuid.uuid4())
     headers = _auth(client)
     resp = client.post(
@@ -99,7 +100,4 @@ def test_request_body_user_id_is_ignored(client: TestClient) -> None:
         json={"statement": "注入测试", "user_id": foreign},
         headers=headers,
     )
-    assert resp.status_code == 201, resp.text
-    # Pydantic 默认忽略额外字段，但也显式检查归属当前用户而非 foreign
-    body = resp.json()
-    assert body["statement"] == "注入测试"
+    assert resp.status_code == 422, resp.text

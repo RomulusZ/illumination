@@ -1645,11 +1645,17 @@
             "minLength": 1,
             "title": "Statement",
             "type": "string"
+          },
+          "user_id": {
+            "minLength": 1,
+            "title": "User Id",
+            "type": "string"
           }
         },
         "required": [
           "statement",
-          "intent_id"
+          "intent_id",
+          "user_id"
         ],
         "title": "Intent",
         "type": "object"
@@ -3381,7 +3387,7 @@
     },
     "/api/v1/intents": {
       "post": {
-        "description": "Create a transient intent; it does not occupy a goal slot.",
+        "description": "Create a persistent intent owned by the current user.",
         "operationId": "create_intent_api_v1_intents_post",
         "requestBody": {
           "content": {
@@ -3416,6 +3422,49 @@
           }
         },
         "summary": "Create Intent",
+        "tags": [
+          "goals"
+        ]
+      }
+    },
+    "/api/v1/intents/{intent_id}": {
+      "get": {
+        "description": "Read an intent that belongs to the current user.",
+        "operationId": "read_intent_api_v1_intents__intent_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "intent_id",
+            "required": true,
+            "schema": {
+              "title": "Intent Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Intent"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Intent",
         "tags": [
           "goals"
         ]
