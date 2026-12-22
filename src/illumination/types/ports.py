@@ -13,6 +13,7 @@ from illumination.types.execution import (
     Cycle,
     Evidence,
     IdempotencyRecord,
+    NotificationOutbox,
     Review,
     SyncOpRecord,
 )
@@ -233,6 +234,35 @@ class IntentRepositoryPort(Protocol):
 
 
 @runtime_checkable
+class NotificationOutboxPort(Protocol):
+    """待投递通知 outbox；dedupe_key 唯一，enqueue 已存在时 no-op。"""
+
+    def enqueue(self, notification: NotificationOutbox) -> None:
+        """写入一条 pending 通知；同 dedupe_key 已存在时跳过。"""
+        ...
+
+    def get(self, notification_id: str) -> NotificationOutbox | None:
+        """按 id 读取一条通知。"""
+        ...
+
+    def mark_sent(self, notification_id: str, *, sent_at: datetime) -> None:
+        """标记为 sent 并写入时间。"""
+        ...
+
+    def mark_failed(self, notification_id: str, *, reason_code: str) -> None:
+        """标记为 failed 并记录原因。"""
+        ...
+
+    def mark_skipped(self, notification_id: str, *, reason_code: str) -> None:
+        """标记为 skipped（未配置通道等）并记录原因。"""
+        ...
+
+    def list_pending(self, *, channel: str | None = None) -> list[NotificationOutbox]:
+        """列出 pending 通知，可选按通道过滤。"""
+        ...
+
+
+@runtime_checkable
 class SessionStorePort(Protocol):
     """Opaque access-token to server-side session mapping."""
 
@@ -261,6 +291,11 @@ class UnitOfWorkPort(Protocol):
     @property
     def intents(self) -> IntentRepositoryPort:
         """入口意图仓储。"""
+        ...
+
+    @property
+    def notifications(self) -> NotificationOutboxPort:
+        """通知 outbox 仓储。"""
         ...
 
     @property

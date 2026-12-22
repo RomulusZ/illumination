@@ -1196,6 +1196,17 @@
           "status": {
             "$ref": "#/components/schemas/GoalStatus",
             "default": "planned"
+          },
+          "user_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Id"
           }
         },
         "required": [

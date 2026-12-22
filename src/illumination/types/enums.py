@@ -229,3 +229,18 @@ class StageDecision(StrEnum):
     CONTINUE_MAINTAIN = "continue_maintain"
     ADJUST_STANDARD = "adjust_standard"
     STOP_MAINTAIN = "stop_maintain"
+
+
+class NotificationStatus(StrEnum):
+    """outbox 通知的生命周期。"""
+
+    PENDING = "pending"
+    SENT = "sent"
+    FAILED = "failed"
+    SKIPPED = "skipped"
+
+
+class NotificationChannel(StrEnum):
+    """通知投递通道；webhook 是 P1 唯一适配器。"""
+
+    WEBHOOK = "webhook"

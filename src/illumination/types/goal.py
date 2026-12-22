@@ -137,6 +137,7 @@ class Goal(IlluminationModel):
     """目标的稳定身份；验收口径在版本快照里。"""
 
     goal_id: str = Field(min_length=1)
+    user_id: str | None = None
     name_final: str = Field(min_length=1)
     intent: GoalIntent
     role: GoalRole
@@ -147,6 +148,12 @@ class Goal(IlluminationModel):
     started_at: datetime | None = None
     closed_at: datetime | None = None
     closure_type: GoalClosureType | None = None
+
+    def __eq__(self, other: object) -> bool:
+        if not isinstance(other, Goal):
+            return NotImplemented
+        # user_id 由仓储层注入，构造时可为 None；相等比较忽略。
+        return self.model_dump(exclude={"user_id"}) == other.model_dump(exclude={"user_id"})
 
     @model_validator(mode="after")
     def _validate_role(self) -> Self:

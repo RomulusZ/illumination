@@ -14,8 +14,17 @@ from illumination.runtime.jobs import (
     run_reminders,
     run_review_todos,
 )
-from illumination.types.enums import CycleResult, CycleState, ReviewScope
-from illumination.types.execution import Cycle, Review
+from illumination.types.enums import (
+    CycleResult,
+    CycleState,
+    GoalIntent,
+    GoalRole,
+    GoalStatus,
+    NotificationStatus,
+    ReviewScope,
+)
+from illumination.types.execution import Cycle, NotificationOutbox, Review
+from illumination.types.goal import Goal
 from tests.fakes import FakeClock, FakeLLM, InMemoryArtifactStore
 
 NOW = datetime(2026, 11, 16, 4, 0, tzinfo=UTC)
@@ -71,10 +80,48 @@ class _ReviewRepository:
         )
 
 
+class _GoalRepository:
+    def __init__(self, goals: dict[str, Goal]) -> None:
+        self._goals = goals
+
+    def get(self, goal_id: str) -> Goal | None:
+        return self._goals.get(goal_id)
+
+
+class _OutboxRepository:
+    def __init__(self) -> None:
+        self.enqueued: list[NotificationOutbox] = []
+
+    def enqueue(self, notification: NotificationOutbox) -> None:
+        self.enqueued.append(notification)
+
+    def get(self, notification_id: str) -> NotificationOutbox | None:
+        return next((n for n in self.enqueued if n.notification_id == notification_id), None)
+
+    def mark_sent(self, notification_id: str, *, sent_at: datetime) -> None:
+        pass
+
+    def mark_failed(self, notification_id: str, *, reason_code: str) -> None:
+        pass
+
+    def mark_skipped(self, notification_id: str, *, reason_code: str) -> None:
+        pass
+
+    def list_pending(self, *, channel: str | None = None) -> list[NotificationOutbox]:
+        return [n for n in self.enqueued if n.status is NotificationStatus.PENDING]
+
+
 class _UnitOfWork:
-    def __init__(self, cycles: list[Cycle], reviewed: set[str] | None = None) -> None:
+    def __init__(
+        self,
+        cycles: list[Cycle],
+        goals: dict[str, Goal],
+        reviewed: set[str] | None = None,
+    ) -> None:
         self.cycles = _CycleRepository(cycles)
         self.reviews = _ReviewRepository(reviewed or set())
+        self.goals = _GoalRepository(goals)
+        self.notifications = _OutboxRepository()
         self.commits = 0
         self.rollbacks = 0
 
@@ -86,12 +133,14 @@ class _UnitOfWork:
 
 
 CYCLES_BY_ID: dict[str, Cycle] = {}
+GOALS_BY_ID: dict[str, Goal] = {}
 
 
 def _cycle(*, state: CycleState, end_at: datetime, seq: int = 1) -> Cycle:
+    goal_id = str(uuid.uuid4())
     cycle = Cycle(
         cycle_id=str(uuid.uuid4()),
-        goal_id=str(uuid.uuid4()),
+        goal_id=goal_id,
         goal_version_id=str(uuid.uuid4()),
         seq=seq,
         state=state,
@@ -99,7 +148,16 @@ def _cycle(*, state: CycleState, end_at: datetime, seq: int = 1) -> Cycle:
         end_at=end_at,
         closing_until=end_at + timedelta(days=1) if state is CycleState.CLOSING else None,
     )
+    goal = Goal(
+        goal_id=goal_id,
+        user_id="user-test",
+        name_final=f"目标-{seq}",
+        intent=GoalIntent.ADVANCE,
+        role=GoalRole.PRIMARY,
+        status=GoalStatus.PLANNED,
+    )
     CYCLES_BY_ID[cycle.cycle_id] = cycle
+    GOALS_BY_ID[goal_id] = goal
     return cycle
 
 
@@ -107,7 +165,7 @@ def test_cycle_expiry_closes_each_expired_cycle_exactly_once() -> None:
     expired = _cycle(state=CycleState.ACTIVE, end_at=END)
     upcoming = _cycle(state=CycleState.ACTIVE, end_at=NOW + timedelta(days=1), seq=2)
     clock = FakeClock(NOW)
-    uow = _UnitOfWork([expired, upcoming])
+    uow = _UnitOfWork([expired, upcoming], GOALS_BY_ID)
 
     first = run_cycle_expiry(uow, now=clock.now())
     second = run_cycle_expiry(uow, now=clock.now())
@@ -125,7 +183,7 @@ def test_cycle_expiry_closes_each_expired_cycle_exactly_once() -> None:
 
 
 def test_cycle_expiry_without_active_cycles_is_noop() -> None:
-    uow = _UnitOfWork([])
+    uow = _UnitOfWork([], GOALS_BY_ID)
 
     result = run_cycle_expiry(uow, now=NOW)
 
@@ -138,7 +196,7 @@ def test_cycle_expiry_without_active_cycles_is_noop() -> None:
 def test_review_todos_repeat_same_window_without_new_artifacts() -> None:
     pending = _cycle(state=CycleState.CLOSING, end_at=END)
     reviewed = _cycle(state=CycleState.CLOSING, end_at=END, seq=2)
-    uow = _UnitOfWork([pending, reviewed], reviewed={reviewed.cycle_id})
+    uow = _UnitOfWork([pending, reviewed], GOALS_BY_ID, reviewed={reviewed.cycle_id})
     store = InMemoryArtifactStore()
 
     first = run_review_todos(uow, store, now=NOW)
@@ -157,7 +215,7 @@ def test_review_todos_repeat_same_window_without_new_artifacts() -> None:
 def test_reminders_respect_daily_cap_and_repeat_without_new_artifacts() -> None:
     first_cycle = _cycle(state=CycleState.CLOSING, end_at=END)
     second_cycle = _cycle(state=CycleState.CLOSING, end_at=END, seq=2)
-    uow = _UnitOfWork([first_cycle, second_cycle])
+    uow = _UnitOfWork([first_cycle, second_cycle], GOALS_BY_ID)
     store = InMemoryArtifactStore()
 
     first = run_reminders(uow, store, now=NOW, daily_limit=1)
@@ -176,7 +234,7 @@ def test_reminders_respect_daily_cap_and_repeat_without_new_artifacts() -> None:
 
 def test_failed_job_returns_stable_error_and_rolls_back() -> None:
     expired = _cycle(state=CycleState.ACTIVE, end_at=END)
-    uow = _UnitOfWork([expired])
+    uow = _UnitOfWork([expired], GOALS_BY_ID)
     uow.cycles.fail_on_save = True
 
     result = run_cycle_expiry(uow, now=NOW)
@@ -208,7 +266,7 @@ def test_scheduler_registers_three_jobs_without_starting() -> None:
 
 class _UnitOfWorkContext:
     def __enter__(self) -> _UnitOfWork:
-        self.uow = _UnitOfWork([])
+        self.uow = _UnitOfWork([], GOALS_BY_ID)
         return self.uow
 
     def __exit__(self, *args: object) -> None:

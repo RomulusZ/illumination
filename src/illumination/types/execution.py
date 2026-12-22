@@ -17,6 +17,8 @@ from illumination.types.enums import (
     EvidenceMode,
     EvidenceStatus,
     MetricKey,
+    NotificationChannel,
+    NotificationStatus,
     ReviewScope,
     StageDecision,
     SyncOpOutcome,
@@ -197,3 +199,18 @@ class SyncOpRecord(IlluminationModel):
     outcome: SyncOpOutcome = SyncOpOutcome.APPLIED
     result_ref: str | None = None
     error_code: str | None = None
+
+
+class NotificationOutbox(IlluminationModel):
+    """待投递通知；按 dedupe_key 唯一，状态可迁移。"""
+
+    notification_id: str = Field(min_length=1)
+    dedupe_key: str = Field(min_length=1)
+    user_id: str = Field(min_length=1)
+    channel: NotificationChannel
+    kind: str = Field(min_length=1)
+    payload_ref: str | None = None
+    status: NotificationStatus = NotificationStatus.PENDING
+    reason_code: str | None = None
+    created_at: datetime
+    sent_at: datetime | None = None

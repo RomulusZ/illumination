@@ -7,6 +7,7 @@ APScheduler 只负责注册与触发，判定全部在可单测的函数里。
 
 import json
 import logging
+import uuid
 from collections.abc import Callable
 from datetime import datetime, time
 from typing import Any
@@ -21,7 +22,8 @@ from illumination.service.errors import ConfigurationError, IlluminationError
 from illumination.service.review_service import start_closing
 from illumination.types.base import IlluminationModel
 from illumination.types.common import ArtifactRef
-from illumination.types.execution import Cycle
+from illumination.types.enums import NotificationChannel, NotificationStatus
+from illumination.types.execution import Cycle, NotificationOutbox
 from illumination.types.ports import ArtifactStorePort, UnitOfWorkPort
 
 logger = logging.getLogger(__name__)
@@ -115,9 +117,14 @@ def run_review_todos(
 
 
 def run_reminders(
-    uow: UnitOfWorkPort, store: ArtifactStorePort, *, now: datetime, daily_limit: int
+    uow: UnitOfWorkPort,
+    store: ArtifactStorePort,
+    *,
+    now: datetime,
+    daily_limit: int,
+    webhook_configured: bool = False,
 ) -> JobRunResult:
-    """为待评估单元生成提醒计划；超过每日上限只保留前 N 条并显式截断。"""
+    """为待评估单元生成提醒计划并写入 outbox；超过每日上限只保留前 N 条并显式截断。"""
     try:
         pending = _pending_reviews(uow)
         reminders = [
@@ -132,6 +139,33 @@ def run_reminders(
             sort_keys=True,
         ).encode()
         ref = store.put(name=f"reminders-{_window(now)}.json", content=content)
+
+        # 同时写 outbox；dedupe_key 按 cycle_id + 窗口去重。
+        for item in selected:
+            goal = uow.goals.get(item["goal_id"])
+            if goal is None or goal.user_id is None:
+                continue
+            dedupe_key = f"review_pending:{item['cycle_id']}:{_window(now)}"
+            if webhook_configured:
+                status = NotificationStatus.PENDING
+                reason_code = None
+            else:
+                status = NotificationStatus.SKIPPED
+                reason_code = "channel_not_configured"
+            uow.notifications.enqueue(
+                NotificationOutbox(
+                    notification_id=str(uuid.uuid4()),
+                    dedupe_key=dedupe_key,
+                    user_id=goal.user_id,
+                    channel=NotificationChannel.WEBHOOK,
+                    kind="review_pending",
+                    payload_ref=None,
+                    status=status,
+                    reason_code=reason_code,
+                    created_at=now,
+                )
+            )
+        uow.commit()
     except Exception as exc:
         uow.rollback()
         return _failure(REMINDERS_JOB, now, exc)
@@ -174,6 +208,7 @@ def build_scheduler(runtime: Runtime, settings: Settings) -> BackgroundScheduler
                     runtime.store,
                     now=runtime.clock.now(),
                     daily_limit=settings.illumination_daily_reminder_limit,
+                    webhook_configured=False,
                 )
             )
 

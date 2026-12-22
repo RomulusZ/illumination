@@ -57,6 +57,7 @@ EXPECTED_TABLES = {
     "sync_ops",
     "sessions",
     "intents",
+    "notification_outbox",
 }
 
 START = datetime(2026, 11, 16, 4, 0, tzinfo=UTC)

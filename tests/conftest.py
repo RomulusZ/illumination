@@ -80,7 +80,7 @@ def session(migrated_engine: Engine) -> Iterator[Session]:
         connection.execute(
             text(
                 "TRUNCATE sync_ops, idempotency_keys, reviews, evidences, actions, cycles, "
-                "goal_metrics, goal_versions, goals, intents, sessions, users "
-                "RESTART IDENTITY CASCADE"
+                "goal_metrics, goal_versions, goals, notification_outbox, intents, sessions, "
+                "users RESTART IDENTITY CASCADE"
             )
         )

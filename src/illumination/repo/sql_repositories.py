@@ -20,7 +20,7 @@ from illumination.repo.models import Goal as GoalRow
 from illumination.repo.models import GoalMetric as MetricRow
 from illumination.repo.models import GoalVersion as VersionRow
 from illumination.repo.models import IdempotencyKey as IdempotencyRow
-from illumination.repo.models import IntentRow
+from illumination.repo.models import IntentRow, NotificationOutboxRow
 from illumination.repo.models import Review as ReviewRow
 from illumination.repo.models import SyncOp as SyncOpRow
 from illumination.repo.models import User as UserRow
@@ -31,6 +31,8 @@ from illumination.types.enums import (
     GoalRole,
     GoalStatus,
     MetricKey,
+    NotificationChannel,
+    NotificationStatus,
     SyncOpOutcome,
     SyncOpType,
 )
@@ -39,6 +41,7 @@ from illumination.types.execution import (
     Cycle,
     Evidence,
     IdempotencyRecord,
+    NotificationOutbox,
     Review,
     SyncOpRecord,
 )
@@ -50,6 +53,7 @@ from illumination.types.ports import (
     GoalRepositoryPort,
     IdempotencyRepositoryPort,
     IntentRepositoryPort,
+    NotificationOutboxPort,
     ReviewRepositoryPort,
     SyncOpRepositoryPort,
     UserRepositoryPort,
@@ -113,6 +117,72 @@ class SqlIntentRepository:
             situation=row.situation,
             intended_start_date=row.intended_start_date,
         )
+
+
+class SqlNotificationOutboxRepository:
+    """待投递通知 outbox；dedupe_key 唯一，enqueue 已存在时 no-op。"""
+
+    def __init__(self, session: Session) -> None:
+        self._session = session
+
+    def enqueue(self, notification: NotificationOutbox) -> None:
+        existing = self._session.scalar(
+            select(NotificationOutboxRow).where(
+                NotificationOutboxRow.dedupe_key == notification.dedupe_key
+            )
+        )
+        if existing is not None:
+            return
+        self._session.add(
+            NotificationOutboxRow(
+                notification_id=notification.notification_id,
+                dedupe_key=notification.dedupe_key,
+                user_id=notification.user_id,
+                channel=notification.channel.value,
+                kind=notification.kind,
+                payload_ref=notification.payload_ref,
+                status=notification.status.value,
+                reason_code=notification.reason_code,
+                created_at=notification.created_at,
+                sent_at=notification.sent_at,
+            )
+        )
+        self._session.flush()
+
+    def get(self, notification_id: str) -> NotificationOutbox | None:
+        row = self._session.get(NotificationOutboxRow, notification_id)
+        return _to_notification(row) if row is not None else None
+
+    def mark_sent(self, notification_id: str, *, sent_at: datetime) -> None:
+        row = self._session.get(NotificationOutboxRow, notification_id)
+        if row is None:
+            return
+        row.status = "sent"
+        row.sent_at = sent_at
+        self._session.flush()
+
+    def mark_failed(self, notification_id: str, *, reason_code: str) -> None:
+        row = self._session.get(NotificationOutboxRow, notification_id)
+        if row is None:
+            return
+        row.status = "failed"
+        row.reason_code = reason_code
+        self._session.flush()
+
+    def mark_skipped(self, notification_id: str, *, reason_code: str) -> None:
+        row = self._session.get(NotificationOutboxRow, notification_id)
+        if row is None:
+            return
+        row.status = "skipped"
+        row.reason_code = reason_code
+        self._session.flush()
+
+    def list_pending(self, *, channel: str | None = None) -> list[NotificationOutbox]:
+        stmt = select(NotificationOutboxRow).where(NotificationOutboxRow.status == "pending")
+        if channel is not None:
+            stmt = stmt.where(NotificationOutboxRow.channel == channel)
+        rows = self._session.scalars(stmt).all()
+        return [_to_notification(row) for row in rows]
 
 
 class SqlGoalRepository:
@@ -427,6 +497,7 @@ class SqlUnitOfWork:
         self._session = session
         self.users: UserRepositoryPort = SqlUserRepository(session)
         self.intents: IntentRepositoryPort = SqlIntentRepository(session)
+        self.notifications: NotificationOutboxPort = SqlNotificationOutboxRepository(session)
         self.goals: GoalRepositoryPort = SqlGoalRepository(session)
         self.cycles: CycleRepositoryPort = SqlCycleRepository(session)
         self.actions: ActionRepositoryPort = SqlActionRepository(session)
@@ -445,6 +516,7 @@ class SqlUnitOfWork:
 def _to_goal(row: GoalRow) -> Goal:
     return Goal(
         goal_id=str(row.id),
+        user_id=str(row.user_id),
         name_final=row.name_final,
         intent=row.intent,
         role=row.role,
@@ -701,4 +773,19 @@ def _to_sync_op(row: SyncOpRow) -> SyncOpRecord:
         outcome=SyncOpOutcome(row.outcome),
         result_ref=str(row.result_ref) if row.result_ref else None,
         error_code=row.error_code,
+    )
+
+
+def _to_notification(row: NotificationOutboxRow) -> NotificationOutbox:
+    return NotificationOutbox(
+        notification_id=row.notification_id,
+        dedupe_key=row.dedupe_key,
+        user_id=row.user_id,
+        channel=NotificationChannel(row.channel),
+        kind=row.kind,
+        payload_ref=row.payload_ref,
+        status=NotificationStatus(row.status),
+        reason_code=row.reason_code,
+        created_at=row.created_at,
+        sent_at=row.sent_at,
     )
