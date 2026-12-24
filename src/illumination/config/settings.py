@@ -48,6 +48,7 @@ class Settings(BaseSettings):
     illumination_reminder_time: str = Field(default="20:00", pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
     illumination_daily_reminder_limit: int = Field(default=10, ge=0)
     illumination_session_ttl_hours: int = Field(default=168, ge=1)
+    illumination_scheduler_enabled: bool = False
     illumination_clock_skew_strategy: ClockSkewStrategy = "clamp_and_warn"
     illumination_clock_skew_limit_minutes: int = Field(default=10, gt=0, le=60)
     illumination_notification_webhook_url: str = ""

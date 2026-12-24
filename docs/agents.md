@@ -49,7 +49,7 @@
 | Evidence / 离线同步 API | 已落地（证据提交、confirmed 计数、离线包同步；Idempotency-Key 与 client_op_id 双通道、时钟钳制/拒绝逐字段可见） | `ui/api/evidence.py` |
 | Review / Goal 收口 API | 已落地（active → closing → reviewed、判定口径显式注入、Goal 状态迁移与终态/历史版本读取、评估后只读） | `ui/api/reviews.py` |
 | Agent SSE 接口 | 已落地（start/done/error/resync 统一事件、done 恰好一次、失败不发送 done、正文只落 artifact、线程按会话隔离） | `ui/api/agent.py` |
-| 幂等周期任务 | 已落地（到期收口、Review 待办、提醒上限；job_run_id 按小时窗口推导，同窗口重复无新增副作用，失败返回稳定 error_code；调度器只注册不启动） | `runtime/jobs.py` |
+| 幂等周期任务 | 已落地（到期收口、Review 待办、提醒上限；job_run_id 按小时窗口推导，同窗口重复无新增副作用，失败返回稳定 error_code；调度器默认关闭，`ILLUMINATION_SCHEDULER_ENABLED` 开启时由 FastAPI lifespan 启动/成对关闭） | `runtime/jobs.py`、`runtime/app.py` |
 | P1 基线决策 | 已登记（ADR 0002：会话持久化、Intent 落库、通知 outbox、调度生命周期） | `docs/decisions/0002-p1-hardening-baseline.md` |
 | P1 遗留加固计划 | 已制定（7 节点，未开始实施） | `docs/implementation-todo.md` §8 |
 | CLI | 已落地（`run`） | `ui/cli.py` |
@@ -181,6 +181,7 @@ ILLUMINATION_DATABASE_URL / ILLUMINATION_TEST_DATABASE_URL
 ILLUMINATION_INVITE_CODES / ILLUMINATION_AGENT_MODE
 ILLUMINATION_DAY_CUTOFF / ILLUMINATION_LATEST_START_TIME
 ILLUMINATION_CLOCK_SKEW_STRATEGY / ILLUMINATION_CLOCK_SKEW_LIMIT_MINUTES
+ILLUMINATION_SCHEDULER_ENABLED / ILLUMINATION_NOTIFICATION_WEBHOOK_URL
 OPENAI_API_KEY / OPENAI_BASE_URL / ILLUMINATION_MODEL_MAIN
 ILLUMINATION_HTTP_TIMEOUT / ILLUMINATION_HTTP_MAX_ATTEMPTS
 ILLUMINATION_RUN_TOKEN_BUDGET / ILLUMINATION_CALL_TOKEN_BUDGET
