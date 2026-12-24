@@ -1,6 +1,6 @@
 # Illumination
 
-通用 Agent Harness 骨架。工程基建与 Cairn 对齐：六层包结构、分层 import 检查、
+通用 Agent Harness 骨架。工程基建与：六层包结构、分层 import 检查、
 锁定的工具链、CI 质量门与可复现测试；业务领域尚未确定，`types/` 只保留最小通用契约。
 
 当前可运行的示例切片：
