@@ -1938,6 +1938,107 @@
         "title": "MetricKind",
         "type": "string"
       },
+      "NotificationChannel": {
+        "description": "通知投递通道；webhook 是 P1 唯一适配器。",
+        "enum": [
+          "webhook"
+        ],
+        "title": "NotificationChannel",
+        "type": "string"
+      },
+      "NotificationOutbox": {
+        "additionalProperties": false,
+        "description": "待投递通知；按 dedupe_key 唯一，状态可迁移。",
+        "properties": {
+          "channel": {
+            "$ref": "#/components/schemas/NotificationChannel"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "dedupe_key": {
+            "minLength": 1,
+            "title": "Dedupe Key",
+            "type": "string"
+          },
+          "kind": {
+            "minLength": 1,
+            "title": "Kind",
+            "type": "string"
+          },
+          "notification_id": {
+            "minLength": 1,
+            "title": "Notification Id",
+            "type": "string"
+          },
+          "payload_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payload Ref"
+          },
+          "reason_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason Code"
+          },
+          "sent_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sent At"
+          },
+          "status": {
+            "$ref": "#/components/schemas/NotificationStatus",
+            "default": "pending"
+          },
+          "user_id": {
+            "minLength": 1,
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "notification_id",
+          "dedupe_key",
+          "user_id",
+          "channel",
+          "kind",
+          "created_at"
+        ],
+        "title": "NotificationOutbox",
+        "type": "object"
+      },
+      "NotificationStatus": {
+        "description": "outbox 通知的生命周期。",
+        "enum": [
+          "pending",
+          "sent",
+          "failed",
+          "skipped"
+        ],
+        "title": "NotificationStatus",
+        "type": "string"
+      },
       "OfflineOperation": {
         "additionalProperties": false,
         "description": "本地队列信封；证据使用领域模型，未知编辑字段只用于显式拒绝。",
@@ -3478,6 +3579,32 @@
         "summary": "Read Intent",
         "tags": [
           "goals"
+        ]
+      }
+    },
+    "/api/v1/notifications": {
+      "get": {
+        "description": "List all notifications owned by the current user.",
+        "operationId": "list_notifications_api_v1_notifications_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/NotificationOutbox"
+                  },
+                  "title": "Response List Notifications Api V1 Notifications Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Notifications",
+        "tags": [
+          "notifications"
         ]
       }
     },
