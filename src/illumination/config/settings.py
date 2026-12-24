@@ -50,6 +50,7 @@ class Settings(BaseSettings):
     illumination_session_ttl_hours: int = Field(default=168, ge=1)
     illumination_clock_skew_strategy: ClockSkewStrategy = "clamp_and_warn"
     illumination_clock_skew_limit_minutes: int = Field(default=10, gt=0, le=60)
+    illumination_notification_webhook_url: str = ""
 
     # 3. 模型
     openai_base_url: str = "https://api.deepseek.com/v1"

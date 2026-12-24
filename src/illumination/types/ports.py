@@ -261,6 +261,10 @@ class NotificationOutboxPort(Protocol):
         """列出 pending 通知，可选按通道过滤。"""
         ...
 
+    def list_by_user(self, user_id: str) -> list[NotificationOutbox]:
+        """列出属于该用户的所有通知（不限状态）。"""
+        ...
+
 
 @runtime_checkable
 class SessionStorePort(Protocol):
@@ -339,4 +343,13 @@ class UnitOfWorkPort(Protocol):
 
     def rollback(self) -> None:
         """回滚当前事务，不留半写入。"""
+        ...
+
+
+@runtime_checkable
+class NotifierPort(Protocol):
+    """通知投递适配器；成功返回 True，失败返回 False 并记录原因。"""
+
+    def deliver(self, notification: NotificationOutbox) -> bool:
+        """投递一条通知；失败时不抛异常，返回 False 由调用方标记 failed。"""
         ...

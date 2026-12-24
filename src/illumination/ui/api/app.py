@@ -11,6 +11,7 @@ from illumination.ui.api.cycles import router as cycles_router
 from illumination.ui.api.errors import install_error_handlers
 from illumination.ui.api.evidence import router as evidence_router
 from illumination.ui.api.goals import router as goals_router
+from illumination.ui.api.notifications import router as notifications_router
 from illumination.ui.api.reviews import router as reviews_router
 
 
@@ -23,6 +24,7 @@ def create_app(settings: Settings | None = None, *, stub: bool = False) -> FastA
     app.include_router(evidence_router)
     app.include_router(reviews_router)
     app.include_router(agent_router)
+    app.include_router(notifications_router)
 
     @app.get("/health", response_model=HealthResponse, tags=["system"])
     def health() -> HealthResponse:

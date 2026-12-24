@@ -184,6 +184,11 @@ class SqlNotificationOutboxRepository:
         rows = self._session.scalars(stmt).all()
         return [_to_notification(row) for row in rows]
 
+    def list_by_user(self, user_id: str) -> list[NotificationOutbox]:
+        stmt = select(NotificationOutboxRow).where(NotificationOutboxRow.user_id == user_id)
+        rows = self._session.scalars(stmt).all()
+        return [_to_notification(row) for row in rows]
+
 
 class SqlGoalRepository:
     """目标身份与版本快照；版本只追加，不提供更新入口。"""

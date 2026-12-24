@@ -24,7 +24,7 @@ from illumination.types.base import IlluminationModel
 from illumination.types.common import ArtifactRef
 from illumination.types.enums import NotificationChannel, NotificationStatus
 from illumination.types.execution import Cycle, NotificationOutbox
-from illumination.types.ports import ArtifactStorePort, UnitOfWorkPort
+from illumination.types.ports import ArtifactStorePort, NotifierPort, UnitOfWorkPort
 
 logger = logging.getLogger(__name__)
 
@@ -176,6 +176,40 @@ def run_reminders(
         reminders=len(selected),
         truncated=truncated,
         output_ref=ref,
+    )
+
+
+def deliver_outbox_notifications(
+    uow: UnitOfWorkPort, notifier: NotifierPort, *, now: datetime
+) -> JobRunResult:
+    """扫描 pending 通知，逐条投递；成功 sent、失败 failed + 稳定错误码。"""
+    try:
+        pending = uow.notifications.list_pending()
+        delivered = 0
+        failed = 0
+        for notification in pending:
+            ok = notifier.deliver(notification)
+            if ok:
+                uow.notifications.mark_sent(notification.notification_id, sent_at=now)
+                delivered += 1
+            else:
+                uow.notifications.mark_failed(
+                    notification.notification_id, reason_code="delivery_failed"
+                )
+                failed += 1
+        uow.commit()
+    except Exception as exc:
+        uow.rollback()
+        return _failure("notification_delivery", now, exc)
+    return JobRunResult(
+        job_run_id=f"notification_delivery:{_window(now)}",
+        job_name="notification_delivery",
+        window_key=_window(now),
+        status="succeeded",
+        processed=len(pending),
+        affected=delivered,
+        reminders=failed,
+        output_ref=None,
     )
 
 
