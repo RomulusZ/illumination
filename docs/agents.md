@@ -30,8 +30,8 @@
 | 规划服务与结构化输出校验 | 已落地 | `service/planning.py`、`service/llm_structured.py` |
 | LangGraph 最小图 | 已落地（plan → finalize） | `runtime/pipeline.py` |
 | Artifact store | 已落地（本地文件） | `repo/file_artifact_store.py` |
-| 目标与执行侧持久化 | 已落地（users/goals/goal_versions/goal_metrics/cycles/actions/evidences/reviews/idempotency_keys/sync_ops/sessions；认证已切换持久会话） | `repo/db.py`、`repo/models.py`、`repo/sql_session_store.py`、`alembic/` |
-| 仓储 Port 与 SQL 适配器 | 已落地（Goal/Cycle/Evidence/Review + UnitOfWork） | `types/ports.py`、`repo/sql_repositories.py` |
+| 目标与执行侧持久化 | 已落地（users/goals/goal_versions/goal_metrics/cycles/actions/evidences/reviews/idempotency_keys/sync_ops/sessions/intents/notification_outbox；认证已切换持久会话） | `repo/db.py`、`repo/models.py`、`repo/sql_session_store.py`、`alembic/` |
+| 仓储 Port 与 SQL 适配器 | 已落地（Intent/Goal/Cycle/Evidence/Review/NotificationOutbox + UnitOfWork） | `types/ports.py`、`repo/sql_repositories.py` |
 | 业务日期、周期窗口与时钟偏差 | 已落地 | `service/time_rules.py` |
 | 就绪度 L0–L3 与停锁规则 | 已落地 | `service/readiness.py` |
 | 目标锁定与版本快照 | 已落地（L3 校验、名额、append-only v1） | `service/goal_lifecycle.py` |
@@ -44,14 +44,15 @@
 | 离线补传与逐字段裁决 | 已落地（仅证据/动作完成、时钟策略、重放去重、冲突不覆盖） | `service/offline_sync.py` |
 | 周期评估与收口 | 已落地（1 天宽限、主指标按日聚合、显式判定口径、append-only Review） | `service/review_service.py` |
 | FastAPI 应用与认证 | 已落地（健康检查、邀请码登录、Cookie+CSRF/Bearer、统一错误映射；PostgreSQL 持久会话：token 哈希存储、重启不失效、登出撤销、TTL 可配） | `runtime/app.py`、`ui/api/` |
-| Intent / Goal API | 已落地（瞬态 Intent、就绪度、幂等锁定、当前版本查询、24h 撤回、归属隔离） | `ui/api/goals.py` |
+| Intent / Goal API | 已落地（Intent 持久化与按 ID 读取、就绪度、幂等锁定、当前版本查询、24h 撤回、归属隔离） | `ui/api/goals.py` |
 | Cycle / Action API | 已落地（单元创建/激活/当前查询、动作创建/幂等完成、归属隔离与服务端完成时间） | `ui/api/cycles.py` |
 | Evidence / 离线同步 API | 已落地（证据提交、confirmed 计数、离线包同步；Idempotency-Key 与 client_op_id 双通道、时钟钳制/拒绝逐字段可见） | `ui/api/evidence.py` |
 | Review / Goal 收口 API | 已落地（active → closing → reviewed、判定口径显式注入、Goal 状态迁移与终态/历史版本读取、评估后只读） | `ui/api/reviews.py` |
 | Agent SSE 接口 | 已落地（start/done/error/resync 统一事件、done 恰好一次、失败不发送 done、正文只落 artifact、线程按会话隔离） | `ui/api/agent.py` |
 | 幂等周期任务 | 已落地（到期收口、Review 待办、提醒上限；job_run_id 按小时窗口推导，同窗口重复无新增副作用，失败返回稳定 error_code；调度器默认关闭，`ILLUMINATION_SCHEDULER_ENABLED` 开启时由 FastAPI lifespan 启动/成对关闭） | `runtime/jobs.py`、`runtime/app.py` |
+| 通知 outbox 与投递 | 已落地（`dedupe_key` 幂等、pending/sent/failed/skipped、单 webhook 适配器、只读 `GET /api/v1/notifications`；未配置通道显式 `skipped` + `channel_not_configured`，不虚报送达；无多通道与多实例调度） | `runtime/jobs.py`、`repo/webhook_notifier.py`、`ui/api/notifications.py` |
 | P1 基线决策 | 已登记（ADR 0002：会话持久化、Intent 落库、通知 outbox、调度生命周期） | `docs/decisions/0002-p1-hardening-baseline.md` |
-| P1 遗留加固计划 | 已制定（7 节点，未开始实施） | `docs/implementation-todo.md` §8 |
+| P1 遗留加固计划 | 已全部落地（P1-01–P1-07 完成；E2E 见 `tests/e2e/test_p1_hardening.py`） | `docs/implementation-todo.md` §8 |
 | CLI | 已落地（`run`） | `ui/cli.py` |
 | 执行器 / 预算 / 审计 / HITL / 沙箱 | 未实现 | 见路线图 |
 
@@ -145,10 +146,11 @@ START → plan → finalize → END
 | `ArtifactRef` | `types/common.py` | `sha256` 为 64 位小写十六进制 |
 | `LocalDateRange` | `types/common.py` | 本地日期闭区间；`end_date ≥ start_date`；`days` 含首尾 |
 | 领域枚举 | `types/enums.py` | Goal 8 态与收口原因、Cycle 4 态、Evidence 通道/状态、Readiness L0–L3、CycleResult、StageDecision、Goal/Metric 词汇；取值与 DDL 一致 |
-| `Intent` / `Goal` / `GoalVersion` / `Metric` | `types/goal.py` | Intent API 当前只生成瞬态 ID；版本只追加；Goal 状态迁移携带显式收口原因；1 主 + 2 辅槽位唯一；advance 必须有期限；基线三态与目标形态由代码校验 |
+| `Intent` / `Goal` / `GoalVersion` / `Metric` | `types/goal.py` | Intent 创建即落库并归属当前用户，请求体禁止注入 `user_id`；版本只追加；Goal 状态迁移携带显式收口原因；1 主 + 2 辅槽位唯一；advance 必须有期限；基线三态与目标形态由代码校验 |
 | `GoalSnapshot` | `types/goal.py` | 当前 Goal 与当前不可变版本的组合读取契约 |
 | `Cycle` / `Action` / `Evidence` / `Review` | `types/execution.py` | 周期左闭右开；动作必须绑定 `metric_key`；证据来源与 `captured_at` 必填、candidate 仅设备来源且需 `external_id`；Review 两种 scope 字段互斥 |
 | `IdempotencyRecord` / `SyncOpRecord` | `types/execution.py` | 幂等记录只存证据指针；离线账本按 `(user_id, client_op_id)` 去重 |
+| `NotificationOutbox` | `types/execution.py` | `dedupe_key` 唯一；状态 pending/sent/failed/skipped；通道目前仅 webhook；未配置通道显式 `skipped` + `channel_not_configured` |
 | `OfflineOperation` / `OfflineOperationResult` | `service/offline_sync.py` | 只应用证据与动作完成；逐字段给出 accepted/rejected/conflict 与原因码 |
 | `CycleReviewRule` / `CycleReviewResult` | `service/review_service.py` | 判定口径由模板显式注入；结果保留证据、数据点与动作计数快照 |
 | `IntakeOutput` / `IntakeRecap` | `service/intake.py` | 识别、三问、回述与一行摘要均为闭合模型；仅成功输出计推进轮，最多 8 轮 |

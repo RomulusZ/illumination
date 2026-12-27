@@ -52,7 +52,7 @@ export OPENAI_API_KEY="..."
 uv run illumination run --objective "你的目标" --out out
 ```
 
-## HTTP API（P0）
+## HTTP API（P0 + P1 加固）
 
 从空 PostgreSQL 库启动（连接信息来自 `.env` 的 `ILLUMINATION_DATABASE_URL`）：
 
@@ -72,12 +72,18 @@ curl -X POST http://127.0.0.1:8000/api/v1/auth/login \
   -d '{"invite_code": "bb_你的邀请码"}'
 ```
 
-P0 已实现：邀请码登录、持久会话（PostgreSQL，重启不失效）、入口对话（SSE）、就绪度 L0–L3、
+P0 已实现：邀请码登录、入口对话（SSE）、就绪度 L0–L3、
 目标锁定/撤回/状态迁移、Cycle 创建/激活/收口、Action 创建/幂等完成、证据提交与双通道幂等、
-离线同步裁决、周期评估、幂等周期任务（只注册不启动）。
+离线同步裁决、周期评估、幂等周期任务。
 
-P0 未实现：执行器、审计账本、预算计量、HITL、沙箱、
-真实通知通道与生产调度器接入。**不承诺 143 端点**；实际路由以
+P1 已实现（遗留加固）：PostgreSQL 持久会话（重启不失效、登出撤销、TTL 可配）、
+Intent 持久化（按 ID 读取、跨用户 404）、通知 outbox（`dedupe_key` 幂等、
+pending/sent/failed/skipped 状态、单 webhook 适配器、未配置通道显式 `skipped` 不虚报送达、
+只读 `GET /api/v1/notifications`）、调度器默认关闭，`ILLUMINATION_SCHEDULER_ENABLED=true`
+时由 FastAPI lifespan 启动并成对关闭。
+
+未实现：执行器、审计账本、预算计量、HITL、沙箱；通知仅单 webhook 通道（无多通道路由）；
+调度仅单进程 lifespan 语义（无多实例互斥）。**不承诺 143 端点**；实际路由以
 `docs/openapi.json` 快照为准，错误码以 `docs/api-error-codes.md` 为准。
 
 契约冻结：路由或 schema 变更必须显式重新生成快照，否则契约测试失败：
